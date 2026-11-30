@@ -139,7 +139,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: rgba(61, 217, 255, 0.1);
+  background: var(--sky-soft);
   border: 1px solid rgba(61, 217, 255, 0.35);
   border-radius: 14px;
   padding: 0.8rem;
@@ -153,7 +153,7 @@
 .hint {
   margin: 0;
   font-size: 0.8rem;
-  color: var(--amber, #ffc861);
+  color: var(--amber, var(--amber));
 }
 
 .connector {
@@ -226,7 +226,7 @@
 
 .inviteTeaser {
   display: flex; align-items: center; gap: 0.8rem; text-align: left;
-  background: rgba(61, 217, 255, 0.07); border: 1px dashed rgba(61, 217, 255, 0.4);
+  background: var(--sky-soft); border: 1px dashed rgba(61, 217, 255, 0.4);
   border-radius: 18px; padding: 0.85rem 1rem; color: var(--ink); font: inherit; cursor: default;
 }
 
@@ -280,4 +280,25 @@
   text-decoration: underline; cursor: pointer; align-self: center;
 }
 
-.error { margin: 0; color: #ff6b6b; font-size: 0.85rem; }
+.error { margin: 0; color: var(--danger); font-size: 0.85rem; }
+
+/* ── Padrão cartão de embarque ── */
+.brand { font-family: var(--font-display); font-stretch: 125%; font-weight: 800; letter-spacing: -0.01em; text-transform: none; font-size: 1.1rem; color: var(--ink); }
+.title { font-stretch: 125%; font-weight: 800; color: var(--ink); }
+.title em { background: none; -webkit-text-fill-color: currentColor; color: var(--sky); }
+.glow { background: radial-gradient(closest-side, var(--sky-soft), transparent); }
+.card { background: var(--surface-1); border-color: var(--line); box-shadow: var(--shadow-sm); }
+.steps li { font-family: var(--font-mono); }
+.steps li::before { background: var(--surface-3); }
+.input { background: var(--surface-2); border-color: var(--line-strong); font-family: var(--font-mono); font-weight: 700; color-scheme: light dark; }
+.stepper { background: var(--surface-2); }
+.stepper button { background: var(--surface-3); color: var(--sky); }
+.stepper strong { font-family: var(--font-mono); text-transform: uppercase; }
+.chip, .chipOn { font-family: var(--font-mono); min-height: 46px; border-radius: var(--radius-sm); }
+.chip { background: var(--surface-2); }
+.cta { border-radius: var(--radius-md); box-shadow: var(--cta-shadow); }
+.back { border-radius: var(--radius-md); }
+.locate { background: var(--sky-soft); border-color: var(--sky); color: var(--sky); border-radius: var(--radius-sm); }
+.hint { color: var(--amber); }
+.inviteTeaser { background: var(--sky-soft); border-color: var(--sky); }
+.change { border-radius: var(--radius-sm); }

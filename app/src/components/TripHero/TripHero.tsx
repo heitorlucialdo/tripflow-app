@@ -7,7 +7,15 @@ import { useTrip } from "../../hooks/useTrip";
 import { geocode, distanceKm, type GeoResult } from "../../lib/places";
 import { formatDay, memberLabel, parseDay, type Trip } from "../../lib/trip-context";
 import { Avatar } from "../Sheet/Sheet";
+import { resolverAeroporto } from "../../lib/aeroportos";
 import styles from "./TripHero.module.css";
+
+// Código de aeroporto para o cartão de embarque; cidade sem aeroporto mostra as 3 primeiras letras
+function airportCode(city: string): string {
+  const found = resolverAeroporto(city);
+  if (found?.codes[0]) return found.codes[0];
+  return city.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase() || "---";
+}
 
 function badge(trip: Trip): string {
   const today = new Date();
@@ -84,28 +92,33 @@ export function TripHero({ trip, onInvite, onBudget, onChangeItinerary, onAskAI 
       </section>
 
       <section className={styles.hero}>
-        <div className={styles.routeCard}>
-          <button className={styles.place} onClick={() => setEditing("origin")} aria-label={`Trocar partida (${trip.origin})`}>
-            <small>Partida</small>
-            <strong>{trip.origin}</strong>
-            <span className={styles.swap}><Icon name="pin" size={12} /> trocar</span>
-          </button>
-          <div className={styles.flight} aria-hidden>
-            <span className={styles.dots} />
-            <Icon name="plane" size={18} />
-            {km !== null && <small>{km.toLocaleString("pt-BR")} km</small>}
+        <div className={styles.pass}>
+          <div className={styles.routeCard}>
+            <button className={styles.place} onClick={() => setEditing("origin")} aria-label={`Trocar partida (${trip.origin})`}>
+              <small>Partida</small>
+              <strong className={styles.code}>{airportCode(trip.origin)}</strong>
+              <span className={styles.city}>{trip.origin} · <b>trocar</b></span>
+            </button>
+            <div className={styles.flight} aria-hidden>
+              <span className={styles.dots} />
+              <Icon name="plane" size={18} />
+              {km !== null && <small>{km.toLocaleString("pt-BR")} km</small>}
+            </div>
+            <button className={`${styles.place} ${styles.placeEnd}`} onClick={() => setEditing("destination")} aria-label={`Trocar chegada (${trip.destination})`}>
+              <small>Chegada</small>
+              <strong className={styles.code}>{airportCode(trip.destination)}</strong>
+              <span className={styles.city}>{trip.destination} · <b>trocar</b></span>
+            </button>
           </div>
-          <button className={`${styles.place} ${styles.placeEnd}`} onClick={() => setEditing("destination")} aria-label={`Trocar chegada (${trip.destination})`}>
-            <small>Chegada</small>
-            <strong>{trip.destination}</strong>
-            <span className={styles.swap}><Icon name="pin" size={12} /> trocar</span>
-          </button>
-        </div>
 
-        <p className={styles.dates}>
-          {formatDay(trip.start_date, { day: "2-digit", month: "long" })} a {formatDay(trip.end_date, { day: "2-digit", month: "long", year: "numeric" })}
-          {" · "}{trip.hours_per_day}h de passeio por dia
-        </p>
+          <div className={styles.perforation} aria-hidden />
+
+          <dl className={styles.stub}>
+            <div><dt>Ida</dt><dd>{formatDay(trip.start_date, { day: "2-digit", month: "short" }).replace(".", "")}</dd></div>
+            <div><dt>Volta</dt><dd>{formatDay(trip.end_date, { day: "2-digit", month: "short" }).replace(".", "")}</dd></div>
+            <div><dt>Passeio</dt><dd>{trip.hours_per_day}h/dia</dd></div>
+          </dl>
+        </div>
 
         <div className={styles.members}>
           <div className={styles.avatars}>

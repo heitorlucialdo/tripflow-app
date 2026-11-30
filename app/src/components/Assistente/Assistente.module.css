@@ -174,5 +174,17 @@
   margin: 0;
   font-size: 0.88rem;
   font-weight: 600;
-  color: #3ee08f;
+  color: var(--success);
 }
+
+.liveMsg {
+  align-self: flex-end;
+  max-width: 86%;
+  padding: 0.6rem 0.8rem;
+  border-radius: 14px;
+  border: 1.5px dashed var(--sky);
+  color: var(--ink);
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+.liveMsg p { margin: 0; white-space: pre-wrap; }

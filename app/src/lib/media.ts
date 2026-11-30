@@ -7,10 +7,11 @@ export interface SpeechRecognizer {
   interimResults: boolean;
   continuous?: boolean;
   onresult: ((e: SpeechResultEvent) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((e?: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
+  abort: () => void;
 }
 export type SpeechCtor = new () => SpeechRecognizer;
 
@@ -20,7 +21,7 @@ export function getSpeechCtor(): SpeechCtor | null {
 }
 
 export function transcriptOf(e: SpeechResultEvent): string {
-  return Array.from(e.results).map(r => r[0]?.transcript ?? "").join(" ").trim();
+  return Array.from(e.results).map(r => r[0]?.transcript ?? "").join(" ").replace(/\s+/g, " ").trim();
 }
 
 const MAX_SIDE = 1600;

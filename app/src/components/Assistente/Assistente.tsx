@@ -9,6 +9,7 @@ import { supabase } from "../../lib/supabase";
 import { formatDay, type Trip } from "../../lib/trip-context";
 import { sendChat, suggestItinerary, ApiError, type ChatMessage, type SuggestedDay } from "../../lib/api";
 import type { ItineraryItem } from "../RoteiroViagem/RoteiroViagem";
+import { Composer } from "../Voz/Composer";
 
 type Mode = "chat" | "roteiro";
 
@@ -82,18 +83,17 @@ interface Bubble extends ChatMessage {
 
 function Chat({ trip }: { trip: Trip }) {
   const [messages, setMessages] = useState<Bubble[]>([]);
-  const [input, setInput]       = useState("");
+  const [live, setLive]         = useState<string | null>(null);
   const [busy, setBusy]         = useState(false);
   const [error, setError]       = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages, busy]);
+  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages, busy, live]);
 
   async function send(text: string) {
     const content = text.trim();
     if (!content || busy) return;
     setError(null);
-    setInput("");
     const history: Bubble[] = [...messages, { role: "user", content }];
     setMessages(history);
     setBusy(true);
@@ -135,25 +135,14 @@ function Chat({ trip }: { trip: Trip }) {
             <p>{m.role === "assistant" ? plainText(m.content) : m.content}</p>
           </div>
         ))}
+        {live !== null && <div className={styles.liveMsg}><p>{live || "Ouvindo..."}</p></div>}
         {busy && <div className={styles.botMsg}><p className={styles.typing}>Pensando...</p></div>}
         <div ref={endRef} />
       </div>
 
       {error && <p className={sheet.error} role="alert">{error}</p>}
 
-      <form className={styles.composer} onSubmit={e => { e.preventDefault(); send(input); }}>
-        <label htmlFor="assistente-input" className={styles.srOnly}>Mensagem para o assistente</label>
-        <input
-          id="assistente-input"
-          className={sheet.input}
-          value={input}
-          onChange={e => setInput(e.target.value)}
-          placeholder="Ex.: paguei 120 no almoço, divide com todo mundo"
-          maxLength={2000}
-          autoComplete="off"
-        />
-        <button className={sheet.primaryBtn} type="submit" disabled={busy || !input.trim()}>Enviar</button>
-      </form>
+      <Composer onSend={t => send(t)} onLive={setLive} busy={busy} maxLength={2000} placeholder="Ex.: paguei 120 no almoço, divide com todo mundo" />
     </div>
   );
 }

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Sheet } from "../Sheet/Sheet";
-import { Icon } from "../Icon";
 import { applyItineraryOps, editItinerary, type ItineraryOp, type PlaceCandidate } from "../../lib/api";
-import { getSpeechCtor, imageToDataUrl, transcriptOf, type SpeechRecognizer } from "../../lib/media";
+import { Composer } from "../Voz/Composer";
 import { formatDay, tripDays, type Trip } from "../../lib/trip-context";
 import { loadCandidates } from "../EstiloRoteiro/EstiloRoteiro";
 import styles from "./AssistenteRoteiro.module.css";
@@ -28,14 +27,9 @@ export function AssistenteRoteiro({ trip, onClose }: { trip: Trip; onClose: () =
   const [msgs, setMsgs]         = useState<Msg[]>([
     { id: 0, from: "ai", text: `Me diz o que mudar no roteiro de ${trip.destination}. Pode escrever, mandar áudio ou foto de um lugar, cardápio ou anúncio de passeio.` },
   ]);
-  const [text, setText]         = useState("");
-  const [image, setImage]       = useState<string | null>(null);
   const [busy, setBusy]         = useState(false);
-  const [listening, setListening] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const recRef  = useRef<SpeechRecognizer | null>(null);
+  const [live, setLive]         = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const Speech  = getSpeechCtor();
   const days    = tripDays(trip);
   const candidatesRef = useRef<Promise<PlaceCandidate[]> | null>(null);
 
@@ -47,18 +41,21 @@ export function AssistenteRoteiro({ trip, onClose }: { trip: Trip; onClose: () =
     requestAnimationFrame(() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" }));
   };
 
-  async function send(input: string) {
+  useEffect(() => {
+    requestAnimationFrame(() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight }));
+  }, [live]);
+
+  async function send(input: string, img?: string) {
     const body = input.trim();
-    if ((!body && !image) || busy) return;
-    push({ from: "user", text: body || "Encaixa isso no roteiro", image: image ?? undefined });
-    const img = image;
-    setText(""); setImage(null); setBusy(true);
+    if ((!body && !img) || busy) return;
+    push({ from: "user", text: body || "Encaixa isso no roteiro", image: img });
+    setBusy(true);
     try {
       const candidates = await Promise.race([
         candidatesRef.current ?? Promise.resolve([]),
         new Promise<PlaceCandidate[]>(r => setTimeout(() => r([]), 3000)),
       ]);
-      const res = await editItinerary(trip.id, { text: body || undefined, image: img ?? undefined, candidates });
+      const res = await editItinerary(trip.id, { text: body || undefined, image: img, candidates });
       push({ from: "ai", text: res.reply || (res.ops.length ? "Olha a proposta:" : "Não encontrei o que mudar."), ops: res.ops });
     } catch (err) {
       push({ from: "ai", text: err instanceof Error ? err.message : "Não consegui responder agora." });
@@ -79,27 +76,6 @@ export function AssistenteRoteiro({ trip, onClose }: { trip: Trip; onClose: () =
     } finally {
       setBusy(false);
     }
-  }
-
-  function toggleMic() {
-    if (!Speech) return;
-    if (listening) { recRef.current?.stop(); return; }
-    const rec = new Speech();
-    rec.lang = "pt-BR";
-    rec.interimResults = false;
-    rec.onresult = e => { const said = transcriptOf(e); if (said) send(said); };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-    recRef.current = rec;
-    setListening(true);
-    rec.start();
-  }
-
-  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    try { setImage(await imageToDataUrl(file)); } catch { push({ from: "ai", text: "Não consegui abrir essa foto." }); }
   }
 
   const dayLabel = (d: string) => `Dia ${days.indexOf(d) + 1} · ${formatDay(d)}`;
@@ -127,40 +103,17 @@ export function AssistenteRoteiro({ trip, onClose }: { trip: Trip; onClose: () =
             )}
           </div>
         ))}
+        {live !== null && <div className={styles.liveMsg} aria-live="polite"><p>{live || "Ouvindo..."}</p></div>}
         {busy && <div className={styles.ai}><p className={styles.typing}><span /><span /><span /></p></div>}
       </div>
 
-      {msgs.length === 1 && (
+      {msgs.length === 1 && live === null && (
         <div className={styles.suggestions}>
           {SUGGESTIONS.map(s => <button key={s} onClick={() => send(s)} disabled={busy}>{s}</button>)}
         </div>
       )}
 
-      {image && (
-        <div className={styles.preview}>
-          <img src={image} alt="Foto para enviar" />
-          <button onClick={() => setImage(null)} aria-label="Remover foto"><Icon name="close" size={14} /></button>
-        </div>
-      )}
-
-      <form className={styles.bar} onSubmit={e => { e.preventDefault(); send(text); }}>
-        <button type="button" className={styles.icon} onClick={() => fileRef.current?.click()} disabled={busy} aria-label="Enviar foto">
-          <Icon name="camera" size={20} />
-        </button>
-        <input className={styles.input} value={text} onChange={e => setText(e.target.value)} maxLength={1000} disabled={busy}
-          placeholder={listening ? "Ouvindo..." : "Ex.: quero um passeio de barco"} aria-label="Mensagem para a IA" />
-        {Speech && !text.trim() && !image ? (
-          <button type="button" className={`${styles.icon} ${listening ? styles.live : ""}`} onClick={toggleMic} disabled={busy}
-            aria-label={listening ? "Parar de ouvir" : "Falar"}>
-            <Icon name="mic" size={20} />
-          </button>
-        ) : (
-          <button type="submit" className={styles.send} disabled={busy || (!text.trim() && !image)} aria-label="Enviar">
-            <Icon name="up" size={20} />
-          </button>
-        )}
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
-      </form>
+      <Composer onSend={send} onLive={setLive} busy={busy} allowPhoto placeholder="Ex.: quero um passeio de barco" />
     </Sheet>
   );
 }

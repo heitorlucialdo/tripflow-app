@@ -2807,3 +2807,202 @@ body::before {
 }
 
 .home-plan-cta p { opacity: 0.7; margin: 0 0 1rem; }
+
+/* =====================================================================
+   PADRÃO VISUAL — "cartão de embarque"
+   Camada final: mesmos nomes de variáveis do app, valores novos para
+   os dois temas. Telas antigas e novas herdam daqui.
+   ===================================================================== */
+
+:root,
+[data-theme="dark"] {
+  --font-display: 'Archivo', 'Manrope', system-ui, sans-serif;
+  --font-body: 'Manrope', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --night: #0A0E1A;
+  --surface-1: #0D1326;
+  --surface-2: #121A30;
+  --surface-3: #1A2340;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --ink: #F4F6FF;
+  --ink-2: #A9B4D6;
+  --ink-3: #7F8BB0;
+  --sky: #6FD3FF;
+  --sky-soft: rgba(111, 211, 255, 0.1);
+  --sky-deep: #2E5BFF;
+  --amber: #FFC861;
+  --amber-soft: rgba(255, 200, 97, 0.14);
+  --pink: #FF8FC2;
+  --danger: #FF8A94;
+  --success: #4ADE9B;
+  --sunset: #FF9E5E;
+  --glass: rgba(13, 19, 38, 0.86);
+  --gradient: linear-gradient(120deg, #2E5BFF 0%, #46C8FF 100%);
+  --cta-shadow: 0 10px 26px rgba(46, 91, 255, 0.4);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 24px 50px rgba(0, 0, 0, 0.5);
+
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px;
+  --radius-sm: 12px; --radius-md: 16px; --radius-lg: 20px; --radius-xl: 28px; --radius-pill: 999px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.75rem;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms; --dur-slow: 320ms;
+}
+
+[data-theme="light"] {
+  --night: #F3F6FD;
+  --surface-1: #FFFFFF;
+  --surface-2: #EEF3FC;
+  --surface-3: #E2E9F7;
+  --line: rgba(20, 40, 90, 0.08);
+  --line-strong: rgba(20, 40, 90, 0.16);
+  --ink: #0B1530;
+  --ink-2: #475273;
+  --ink-3: #6B7594;
+  --sky: #0872BF;
+  --sky-soft: #E8F3FC;
+  --sky-deep: #1F4FE0;
+  --amber: #D98E0B;
+  --amber-soft: #FFF5DE;
+  --pink: #C2397A;
+  --danger: #D93848;
+  --success: #138A55;
+  --sunset: #D9612A;
+  --glass: rgba(255, 255, 255, 0.92);
+  --gradient: linear-gradient(120deg, #1F4FE0 0%, #0B7FCB 100%);
+  --cta-shadow: 0 10px 24px rgba(31, 79, 224, 0.28);
+  --shadow-sm: 0 4px 14px rgba(20, 40, 90, 0.08);
+  --shadow-lg: 0 20px 44px rgba(20, 40, 90, 0.14);
+}
+
+html, body { background: var(--night); color: var(--ink); }
+body::before { display: none; }
+body { font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+
+/* Títulos: Archivo largo, sempre na cor principal do texto */
+h1, h2, .section-title, .hero-title {
+  font-family: var(--font-display);
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+}
+
+/* ── Botões base (reaproveitados por componentes) ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font: 700 0.95rem var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease), opacity var(--dur-fast);
+}
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn-primary { background: var(--gradient); color: #fff; box-shadow: var(--cta-shadow); font-weight: 800; }
+.btn-secondary { background: var(--surface-1); color: var(--ink); border-color: var(--line-strong); }
+
+/* ── Botões do topo: menu e tema ── */
+.menu-btn,
+.theme-toggle {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.menu-btn span { background: var(--ink); }
+.theme-toggle .theme-toggle-icon { color: var(--amber); }
+[data-theme="light"] .theme-toggle { background: var(--amber-soft); border-color: rgba(217, 142, 11, 0.3); }
+[data-theme="light"] .theme-toggle-icon { color: var(--amber); }
+
+/* ── Barra inferior ── */
+.bnav-pill {
+  border-radius: 22px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+}
+.bnav-item { color: var(--ink-3); }
+.bnav-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0; }
+.bnav-item.bnav-active { color: var(--sky); background: var(--sky-soft); }
+.bnav-item.bnav-active .bnav-icon-wrap { filter: none; }
+.bnav-item.bnav-active::after { background: var(--sky); box-shadow: none; }
+.bnav-center {
+  border-radius: 20px;
+  background: var(--gradient);
+  box-shadow: var(--cta-shadow), 0 0 0 5px var(--night);
+}
+.bnav-center-ring { border-color: var(--sky); border-radius: 24px; }
+
+/* ── Títulos de seção das telas antigas ── */
+.section-title,
+.live-title,
+.gastos-title,
+.checklist-title,
+.mapa-title,
+.galeria-title,
+.minhasfotos-title {
+  color: var(--ink);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+  text-transform: none;
+}
+
+/* ── Cabeçalho da viagem de exemplo ── */
+.hero--globe { background: var(--night); }
+.hero-overlay { background: linear-gradient(to bottom, var(--night) 0%, transparent 34%, transparent 70%, var(--night) 100%); }
+.hero-title { color: var(--ink); -webkit-text-fill-color: currentColor; background: none; filter: none; font-weight: 800; }
+.hero-title em { font-style: normal; color: var(--sky); -webkit-text-fill-color: currentColor; background: none; }
+.hero-badge {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  background: var(--surface-1);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.hero-badge--soon i { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+.hero-route--names {
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.hero-route--names b { font-family: var(--font-display); color: var(--ink); }
+.hero-route-line { color: var(--sky); }
+.hero-dates { font-family: var(--font-mono); color: var(--ink-2); }
+.hero-change { color: var(--sky); }
+.hero-plan, .home-plan-cta .hero-plan {
+  background: var(--gradient);
+  color: #fff;
+  border-radius: var(--radius-md);
+  box-shadow: var(--cta-shadow);
+  font-weight: 800;
+}
+.share-btn { border-radius: var(--radius-sm); background: var(--surface-1); border: 1px solid var(--line-strong); color: var(--ink); }
+
+/* ── Horários e números no estilo painel de aeroporto ── */
+.day-header .day-num,
+.day-date,
+.timeline-time,
+.place-time,
+.gasto-valor,
+.stat-value { font-family: var(--font-mono); }
+
+/* ── Movimento: respeita quem pede menos animação ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

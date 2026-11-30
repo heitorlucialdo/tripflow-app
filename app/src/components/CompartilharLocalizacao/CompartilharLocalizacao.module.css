@@ -50,7 +50,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #3ee08f;
+  background: var(--success);
   box-shadow: 0 0 0 4px rgba(62, 224, 143, 0.2);
 }
 

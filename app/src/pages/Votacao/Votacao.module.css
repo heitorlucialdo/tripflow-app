@@ -72,12 +72,12 @@
 
 .mediaFallback {
   display: grid; place-items: center; color: rgba(255, 255, 255, 0.9);
-  background: linear-gradient(135deg, #1446c7, #3dd9ff);
+  background: linear-gradient(135deg, #1446c7, var(--sky));
 }
 
-.mediaFallback[data-cat="restaurante"] { background: linear-gradient(135deg, #c2410c, #ffc861); }
+.mediaFallback[data-cat="restaurante"] { background: linear-gradient(135deg, #c2410c, var(--amber)); }
 .mediaFallback[data-cat="bar"]         { background: linear-gradient(135deg, #7c2d92, #ff8a5b); }
-.mediaFallback[data-cat="balada"]      { background: linear-gradient(135deg, #3b0764, #ff6fb1); }
+.mediaFallback[data-cat="balada"]      { background: linear-gradient(135deg, #3b0764, var(--pink)); }
 .mediaFallback[data-cat="cafe"]        { background: linear-gradient(135deg, #6b3f1d, #e0a96d); }
 
 .time {
@@ -92,7 +92,7 @@
 .first {
   position: absolute; top: 0.75rem; left: 0.75rem;
   font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
-  padding: 0.3rem 0.65rem; border-radius: 999px; background: var(--sky); color: #06101f;
+  padding: 0.3rem 0.65rem; border-radius: 999px; background: var(--sky); color: var(--night);
 }
 
 .body { padding: 0.9rem; display: flex; flex-direction: column; gap: 0.55rem; min-width: 0; flex: 1; }
@@ -101,7 +101,7 @@
 .tags { font-size: 0.7rem; color: var(--ink-3); }
 .tags b { font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sky); }
 .tags b[data-cat="restaurante"], .tags b[data-cat="cafe"] { color: var(--amber); }
-.tags b[data-cat="bar"], .tags b[data-cat="balada"] { color: #ff6fb1; }
+.tags b[data-cat="bar"], .tags b[data-cat="balada"] { color: var(--pink); }
 
 .itemTitle { margin: 0; color: var(--ink); font-size: 1rem; line-height: 1.25; }
 .featured .itemTitle { font-family: var(--font-display); font-size: clamp(1.2rem, 5vw, 1.5rem); }
@@ -123,7 +123,7 @@
 .card .choice { padding: 0.5rem 0.2rem; font-size: 0.74rem; }
 
 .choice[data-choice="vou"][data-on="true"]     { background: var(--gradient); border-color: transparent; color: #fff; }
-.choice[data-choice="nao_vou"][data-on="true"] { background: rgba(255, 107, 107, 0.18); border-color: #ff6b6b; color: #ff9a9a; }
+.choice[data-choice="nao_vou"][data-on="true"] { background: rgba(255, 107, 107, 0.18); border-color: var(--danger); color: var(--danger); }
 .choice[data-choice="outro"][data-on="true"]   { background: rgba(255, 200, 97, 0.16); border-color: var(--amber); color: var(--amber); }
 
 .altList { display: flex; flex-direction: column; gap: 0.35rem; }
@@ -145,7 +145,7 @@
   min-width: 78px; color: var(--sky);
 }
 
-.voterRow[data-choice="nao_vou"] .voterLabel { color: #ff9a9a; }
+.voterRow[data-choice="nao_vou"] .voterLabel { color: var(--danger); }
 .voterRow[data-choice="outro"] .voterLabel { color: var(--amber); }
 
 .voterAvatars { display: flex; flex-wrap: wrap; gap: 0.35rem; }
@@ -173,4 +173,20 @@
   background: var(--gradient); color: #fff; font: inherit; font-weight: 800; cursor: pointer;
 }
 
-.error { color: #ff6b6b; font-size: 0.85rem; text-align: center; }
+.error { color: var(--danger); font-size: 0.85rem; text-align: center; }
+
+/* ── Padrão cartão de embarque ── */
+.kicker { font-family: var(--font-mono); font-weight: 700; color: var(--sky); }
+.title { font-stretch: 125%; font-weight: 800; color: var(--ink); }
+.title em { background: none; -webkit-text-fill-color: currentColor; color: var(--sky); }
+.day, .dayOn { border-radius: var(--radius-md); }
+.day small, .dayOn small { font-family: var(--font-mono); text-transform: uppercase; }
+.day i, .dayOn i { background: var(--amber); color: #2A1800; }
+.featured, .card { background: var(--surface-1); border-color: var(--line); box-shadow: var(--shadow-sm); }
+.featured { border-color: var(--sky); box-shadow: var(--shadow-lg); }
+.time { font-family: var(--font-mono); }
+.first { background: var(--sky); color: var(--night); }
+.choice { min-height: 46px; border-radius: var(--radius-sm); background: var(--surface-2); border-color: var(--line-strong); }
+.choice[data-choice="vou"][data-on="true"] { background: var(--gradient); color: #fff; border-color: transparent; }
+.voterLabel { font-family: var(--font-mono); }
+.cta { border-radius: var(--radius-md); box-shadow: var(--cta-shadow); }

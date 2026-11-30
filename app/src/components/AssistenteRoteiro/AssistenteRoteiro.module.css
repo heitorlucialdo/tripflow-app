@@ -32,7 +32,7 @@
   background: var(--surface-1); border-left: 3px solid var(--sky);
 }
 
-.op[data-type="remover"] { border-left-color: #ff6b6b; }
+.op[data-type="remover"] { border-left-color: var(--danger); }
 .op[data-type="trocar"]  { border-left-color: var(--amber); }
 .op small { color: var(--ink-2); font-size: 0.75rem; }
 
@@ -88,5 +88,26 @@
 .icon { background: transparent; color: var(--sky); }
 .send { background: var(--gradient); color: #fff; }
 .icon:disabled, .send:disabled { opacity: 0.45; }
-.live { background: var(--sky); color: #06101f; animation: ring 1.2s ease-in-out infinite; }
-@keyframes ring { 50% { box-shadow: 0 0 0 8px rgba(61, 217, 255, 0.18); } }
+.live { background: var(--sky); color: var(--night); animation: ring 1.2s ease-in-out infinite; }
+@keyframes ring { 50% { box-shadow: 0 0 0 8px var(--sky-soft); } }
+
+.liveMsg {
+  align-self: flex-end;
+  max-width: 86%;
+  padding: 0.7rem 0.9rem;
+  border-radius: 18px;
+  border-bottom-right-radius: 6px;
+  border: 1.5px dashed var(--sky);
+  color: var(--ink);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.liveMsg p { margin: 0; white-space: pre-wrap; }
+
+/* ── Padrão cartão de embarque ── */
+.ai { background: var(--surface-2); }
+.op { background: var(--surface-1); }
+.op small { font-family: var(--font-mono); text-transform: uppercase; }
+.opType { font-family: var(--font-mono); }
+.apply { border-radius: var(--radius-sm); }
+.suggestions button { background: var(--surface-1); }
