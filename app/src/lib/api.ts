@@ -126,29 +126,6 @@ export async function sendChat(tripId: string, messages: ChatMessage[], onEvent:
   }
 }
 
-export interface SuggestedItem {
-  title: string;
-  start_time: string | null;
-  notes: string | null;
-}
-
-export interface SuggestedDay {
-  day: string;
-  items: SuggestedItem[];
-}
-
-export async function suggestItinerary(
-  tripId: string,
-  opts: { interests: string[]; pace: "leve" | "moderado" | "intenso"; notes?: string },
-): Promise<SuggestedDay[]> {
-  const data = await request<{ data: { days: SuggestedDay[] } }>(
-    "/ai/suggest",
-    { method: "POST", body: JSON.stringify({ trip_id: tripId, ...opts }) },
-    "Não consegui gerar sugestões agora.",
-  );
-  return data.data.days;
-}
-
 export interface ExpenseDraft {
   descricao: string;
   valor: number;

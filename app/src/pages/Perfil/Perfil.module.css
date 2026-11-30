@@ -236,7 +236,7 @@
 
 .error {
   font-size: 0.85rem;
-  color: #ff6b6b;
+  color: var(--danger);
   padding: 0.5rem 0.75rem;
   background: rgba(255,80,80,0.1);
   border-radius: 8px;
@@ -269,7 +269,7 @@
   border: 1px solid rgba(255,80,80,0.25);
   border-radius: 12px;
   padding: 0.875rem;
-  color: #ff6b6b;
+  color: var(--danger);
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;

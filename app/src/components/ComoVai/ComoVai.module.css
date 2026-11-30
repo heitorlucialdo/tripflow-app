@@ -34,7 +34,7 @@
   cursor: pointer;
 }
 
-.tile:focus-visible { outline: 2px solid var(--accent, #3dd9ff); outline-offset: 2px; }
+.tile:focus-visible { outline: 2px solid var(--accent, var(--sky)); outline-offset: 2px; }
 
 .tileLabel {
   font-size: 0.72rem;
@@ -65,7 +65,7 @@
   margin-top: auto;
 }
 
-.good { color: #3ee08f; }
+.good { color: var(--success); }
 .bad  { color: var(--sunset, #ff8a5b); }
 
 .skeleton {

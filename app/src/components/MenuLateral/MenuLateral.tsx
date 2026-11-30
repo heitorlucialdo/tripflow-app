@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import styles from "./MenuLateral.module.css";
 import { useAuth } from "../../hooks/useAuth";
-import { Icon } from "../Icon";
+import { Icon, type IconName } from "../Icon";
 import { useTrip } from "../../hooks/useTrip";
 
 interface Props {
@@ -11,135 +11,74 @@ interface Props {
   onOpenGrupo: () => void;
   onOpenComoVai: () => void;
   onOpenVotacao: () => void;
+  onOpenCustos: () => void;
   onOpenFotos: () => void;
   onOpenMemorias: () => void;
   onOpenViagens: () => void;
   onOpenPassagens: () => void;
 }
 
-export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenComoVai, onOpenVotacao, onOpenFotos, onOpenMemorias, onOpenViagens, onOpenPassagens }: Props) {
-  const { user } = useAuth();
-  const { activeTrip, demoMode } = useTrip();
+interface Entry { icon: IconName; label: string; run: () => void }
 
-  const avatar   = user?.user_metadata?.avatar_url as string | undefined;
-  const name     = user?.user_metadata?.full_name as string | undefined;
-  const email    = user?.email ?? "";
-  const initials = name
-    ? name.split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase()
-    : email[0]?.toUpperCase() ?? "?";
+export function MenuLateral(p: Props) {
+  const { open, onClose } = p;
+  const { user } = useAuth();
+  const { activeTrip } = useTrip();
+
+  const avatar = user?.user_metadata?.avatar_url as string | undefined;
+  const name   = (user?.user_metadata?.full_name as string | undefined) || "Viajante";
+  const initials = name.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
 
   useEffect(() => {
-    if (open) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => { document.body.style.overflow = ""; };
-  }, [open]);
+    if (!open) return;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", onKey); };
+  }, [open, onClose]);
 
   if (!open) return null;
 
-  function handle(fn: () => void) {
-    fn();
-    onClose();
-  }
+  // Sem viagem real, só aparece o que funciona na viagem de exemplo
+  const entries: Entry[] = activeTrip
+    ? [
+        { icon: "vote",       label: "Votação",           run: p.onOpenVotacao },
+        { icon: "users",      label: "Grupo e convite",   run: p.onOpenGrupo },
+        { icon: "calculator", label: "Quanto vai custar", run: p.onOpenCustos },
+        { icon: "radar",      label: "Resumo da viagem",  run: p.onOpenComoVai },
+        { icon: "plane",      label: "Passagens",         run: p.onOpenPassagens },
+      ]
+    : [
+        { icon: "camera", label: "Minhas fotos", run: p.onOpenFotos },
+        { icon: "film",   label: "Memórias",     run: p.onOpenMemorias },
+        { icon: "plane",  label: "Passagens",    run: p.onOpenPassagens },
+      ];
+
+  const go = (fn: () => void) => { fn(); onClose(); };
 
   return (
     <>
       <div className={styles.backdrop} onClick={onClose} />
-      <aside className={styles.drawer}>
-        {/* Cabeçalho com info do usuário */}
-        <div className={styles.header}>
-          {avatar
-            ? <img src={avatar} className={styles.avatar} alt="perfil" />
-            : <div className={styles.avatarFallback}>{initials}</div>
-          }
-          <div className={styles.userInfo}>
-            <span className={styles.userName}>{name || "Viajante"}</span>
-            <span className={styles.userEmail}>{email}</span>
-          </div>
-        </div>
+      <aside className={styles.drawer} aria-label="Menu">
+        <button className={styles.tripCard} onClick={() => go(p.onOpenViagens)}>
+          <span className={styles.tripLabel}>Viagem aberta</span>
+          <strong>{activeTrip ? activeTrip.name : "Viagem de exemplo"}</strong>
+          <span className={styles.tripSwitch}>Trocar ou criar viagem <Icon name="chevron" size={14} /></span>
+        </button>
 
-        <div className={styles.divider} />
-
-        {/* Itens do menu */}
         <nav className={styles.nav}>
-          <button className={styles.item} onClick={() => handle(onOpenViagens)}>
-            <span className={styles.itemIcon}><Icon name="calendar" size={20} /></span>
-            <div className={styles.itemText}>
-              <span className={styles.itemLabel}>Minhas viagens</span>
-              <span className={styles.itemDesc}>{activeTrip ? activeTrip.name : demoMode ? "Exemplo" : "Nenhuma ainda"} · trocar ou criar</span>
-            </div>
-            <Icon name="chevron" size={16} className={styles.chevron} />
-          </button>
-
-          <button className={styles.item} onClick={() => handle(onOpenVotacao)}>
-            <span className={styles.itemIcon}><Icon name="checklist" size={20} /></span>
-            <div className={styles.itemText}>
-              <span className={styles.itemLabel}>Votação</span>
-              <span className={styles.itemDesc}>Quem vai em cada passeio</span>
-            </div>
-            <Icon name="chevron" size={16} className={styles.chevron} />
-          </button>
-
-          <button className={styles.item} onClick={() => handle(onOpenFotos)}>
-            <span className={styles.itemIcon}><Icon name="camera" size={20} /></span>
-            <div className={styles.itemText}>
-              <span className={styles.itemLabel}>Minhas fotos</span>
-              <span className={styles.itemDesc}>Fotos tiradas na viagem</span>
-            </div>
-            <Icon name="chevron" size={16} className={styles.chevron} />
-          </button>
-
-          <button className={styles.item} onClick={() => handle(onOpenMemorias)}>
-            <span className={styles.itemIcon}><Icon name="film" size={20} /></span>
-            <div className={styles.itemText}>
-              <span className={styles.itemLabel}>Memórias</span>
-              <span className={styles.itemDesc}>Galeria da viagem</span>
-            </div>
-            <Icon name="chevron" size={16} className={styles.chevron} />
-          </button>
-
-          <button className={styles.item} onClick={() => handle(onOpenComoVai)}>
-            <span className={styles.itemIcon}><Icon name="radar" size={20} /></span>
-            <div className={styles.itemText}>
-              <span className={styles.itemLabel}>Como Vai</span>
-              <span className={styles.itemDesc}>Resumo: dias, gastos e próximo passo</span>
-            </div>
-            <Icon name="chevron" size={16} className={styles.chevron} />
-          </button>
-
-          <button className={styles.item} onClick={() => handle(onOpenPassagens)}>
-            <span className={styles.itemIcon}><Icon name="plane" size={20} /></span>
-            <div className={styles.itemText}>
-              <span className={styles.itemLabel}>Passagens</span>
-              <span className={styles.itemDesc}>Buscar voos e comparar preços</span>
-            </div>
-            <Icon name="chevron" size={16} className={styles.chevron} />
-          </button>
-
-          <button className={styles.item} onClick={() => handle(onOpenGrupo)}>
-            <span className={styles.itemIcon}><Icon name="users" size={20} /></span>
-            <div className={styles.itemText}>
-              <span className={styles.itemLabel}>Grupo da Viagem</span>
-              <span className={styles.itemDesc}>Membros e convites</span>
-            </div>
-            <Icon name="chevron" size={16} className={styles.chevron} />
-          </button>
-
-          <button className={styles.item} onClick={() => handle(onOpenPerfil)}>
-            <span className={styles.itemIcon}><Icon name="user" size={20} /></span>
-            <div className={styles.itemText}>
-              <span className={styles.itemLabel}>Meu Perfil</span>
-              <span className={styles.itemDesc}>Dados da conta</span>
-            </div>
-            <Icon name="chevron" size={16} className={styles.chevron} />
-          </button>
+          {entries.map(e => (
+            <button key={e.label} className={styles.item} onClick={() => go(e.run)}>
+              <Icon name={e.icon} size={22} />
+              <span>{e.label}</span>
+            </button>
+          ))}
         </nav>
 
-        <div className={styles.divider} />
-
-        <div className={styles.version}>TripFlow{demoMode ? " · exemplo" : ""}</div>
+        <button className={styles.profile} onClick={() => go(p.onOpenPerfil)}>
+          {avatar ? <img src={avatar} alt="" className={styles.avatar} /> : <span className={styles.avatar}>{initials}</span>}
+          <span className={styles.profileText}><strong>{name}</strong><small>Meu perfil</small></span>
+        </button>
       </aside>
     </>
   );

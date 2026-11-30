@@ -1,3 +1,4 @@
+import { Icon } from "./Icon";
 import { useEffect, useRef, useState } from "react";
 import { PLACES } from "../data";
 
@@ -55,7 +56,7 @@ export function Modal({ name, onClose, note, onSaveNote }: Props) {
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className="modal-box">
-        <button className="modal-close" aria-label="Fechar" onClick={onClose}>✕</button>
+        <button className="modal-close" aria-label="Fechar" onClick={onClose}><Icon name="close" size={20} /></button>
 
         {/* Image carousel */}
         <div className="modal-carousel">
@@ -92,7 +93,7 @@ export function Modal({ name, onClose, note, onSaveNote }: Props) {
           <h3 className="modal-title" id="modal-title">{name}</h3>
 
           <div className="modal-row">
-            <span className="modal-icon">📍</span>
+            <span className="modal-icon"><Icon name="pin" size={18} /></span>
             <div>
               <div className="modal-label">Onde fica</div>
               <div className="modal-val">{info.onde}</div>
@@ -100,7 +101,7 @@ export function Modal({ name, onClose, note, onSaveNote }: Props) {
           </div>
 
           <div className="modal-row">
-            <span className="modal-icon">💰</span>
+            <span className="modal-icon"><Icon name="wallet" size={18} /></span>
             <div>
               <div className="modal-label">Preço</div>
               <div className="modal-val">{info.preco}</div>
@@ -108,7 +109,7 @@ export function Modal({ name, onClose, note, onSaveNote }: Props) {
           </div>
 
           <div className="modal-row">
-            <span className="modal-icon">💡</span>
+            <span className="modal-icon"><Icon name="sparkle" size={18} /></span>
             <div>
               <div className="modal-label">Curiosidade</div>
               <div className="modal-val">{info.curiosidade}</div>
@@ -118,12 +119,12 @@ export function Modal({ name, onClose, note, onSaveNote }: Props) {
           {/* Nota dos amigos */}
           <div className="modal-note-section">
             <div className="modal-label" style={{ marginBottom: ".4rem" }}>
-              📝 Nossa nota
+              Nossa nota
             </div>
             <textarea
               ref={textareaRef}
               className="modal-note-input"
-              placeholder="Escreve aqui o que rolou nesse lugar... 😄"
+              placeholder="Escreve aqui o que rolou nesse lugar"
               value={draft}
               rows={3}
               onChange={(e) => { setDraft(e.target.value); setSaved(false); }}
@@ -132,7 +133,7 @@ export function Modal({ name, onClose, note, onSaveNote }: Props) {
               className={`modal-note-save${saved ? " saved" : ""}`}
               onClick={() => { onSaveNote(draft); setSaved(true); }}
             >
-              {saved ? "✓ Salvo!" : "Salvar nota"}
+              {saved ? "Salvo" : "Salvar nota"}
             </button>
           </div>
 
@@ -145,7 +146,7 @@ export function Modal({ name, onClose, note, onSaveNote }: Props) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                🗺️ Ver no mapa
+                <Icon name="map" size={18} /> Ver no mapa
               </a>
             )}
             {info.linkPagamento && (
@@ -155,7 +156,7 @@ export function Modal({ name, onClose, note, onSaveNote }: Props) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                🎟️ Comprar ingresso
+                Comprar ingresso
               </a>
             )}
           </div>

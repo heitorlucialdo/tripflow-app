@@ -1,20 +1,21 @@
+import { Icon } from "./Icon";
 import { useState } from "react";
 
 // Adicione aqui as fotos de vocês na pasta public/imgs/galeria/
-// Exemplo: { src: "/imgs/galeria/foto1.jpg", caption: "Copacabana 🏖️" }
+// Exemplo: { src: "/imgs/galeria/foto1.jpg", caption: "Copacabana" }
 const FOTOS = [
-  { src: "/imgs/mureta-urca/mureta-1.jpg",           caption: "Mureta da Urca 🍺" },
-  { src: "/imgs/arpoador/arpoador-4.jpeg",           caption: "Pôr do sol no Arpoador 🌅" },
-  { src: "/imgs/escadaria/escadaria-1.jpeg",         caption: "Escadaria Selarón 🎨" },
-  { src: "/imgs/standup/standup-1.jpeg",             caption: "Stand Up Paddle 🏄" },
-  { src: "/imgs/forte/forte-1.jpg",                  caption: "Forte do Leme 🏰" },
-  { src: "/imgs/jardim-botanico/jardim-botanico-2.jpeg", caption: "Jardim Botânico 🌿" },
-  { src: "/imgs/aquario/aquario-1.jpg",              caption: "AquaRio 🐠" },
-  { src: "/imgs/scenarium/scenarium-1.jpeg",         caption: "Rio Scenarium 🎶" },
-  { src: "/imgs/arpoador/arpoador-3.jpg",            caption: "Arpoador ao entardecer 🌇" },
-  { src: "/imgs/parque-lage/parque-lage-1.jpeg",     caption: "Parque Lage ☕" },
-  { src: "/imgs/bosque-bar/bosque-bar-1.jpg",        caption: "Bosque Bar 🌳" },
-  { src: "/imgs/aterro/aterro-1.webp",               caption: "Aterro do Flamengo 🚴" },
+  { src: "/imgs/mureta-urca/mureta-1.jpg",           caption: "Mureta da Urca" },
+  { src: "/imgs/arpoador/arpoador-4.jpeg",           caption: "Pôr do sol no Arpoador" },
+  { src: "/imgs/escadaria/escadaria-1.jpeg",         caption: "Escadaria Selarón" },
+  { src: "/imgs/standup/standup-1.jpeg",             caption: "Stand Up Paddle" },
+  { src: "/imgs/forte/forte-1.jpg",                  caption: "Forte do Leme" },
+  { src: "/imgs/jardim-botanico/jardim-botanico-2.jpeg", caption: "Jardim Botânico" },
+  { src: "/imgs/aquario/aquario-1.jpg",              caption: "AquaRio" },
+  { src: "/imgs/scenarium/scenarium-1.jpeg",         caption: "Rio Scenarium" },
+  { src: "/imgs/arpoador/arpoador-3.jpg",            caption: "Arpoador ao entardecer" },
+  { src: "/imgs/parque-lage/parque-lage-1.jpeg",     caption: "Parque Lage" },
+  { src: "/imgs/bosque-bar/bosque-bar-1.jpg",        caption: "Bosque Bar" },
+  { src: "/imgs/aterro/aterro-1.webp",               caption: "Aterro do Flamengo" },
 ];
 
 export function Galeria() {
@@ -54,7 +55,7 @@ export function Galeria() {
           className="lightbox-overlay"
           onClick={(e) => { if (e.target === e.currentTarget) setLightbox(null); }}
         >
-          <button className="lightbox-close" onClick={() => setLightbox(null)}>✕</button>
+          <button className="lightbox-close" onClick={() => setLightbox(null)} aria-label="Fechar"><Icon name="close" size={20} /></button>
           <button className="lightbox-nav lightbox-prev" onClick={prev}>‹</button>
 
           <div className="lightbox-content">

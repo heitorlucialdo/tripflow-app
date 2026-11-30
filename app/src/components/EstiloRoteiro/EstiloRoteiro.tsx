@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Icon } from "../Icon";
 import { generateItinerary, type PlaceCandidate } from "../../lib/api";
 import { fetchAttractions } from "../../lib/places";
-import { getSpeechCtor, transcriptOf, type SpeechRecognizer } from "../../lib/media";
+import { useVoiceInput } from "../../hooks/useVoiceInput";
+import { VoicePanel } from "../Voz/VoicePanel";
 import type { Trip, TripTier } from "../../lib/trip-context";
 import styles from "./EstiloRoteiro.module.css";
 
@@ -49,23 +50,7 @@ export function EstiloRoteiro({ trip, onDone, replacing = false }: Props) {
   const [phase, setPhase]       = useState<"idle" | "places" | "ai">("idle");
   const [progress, setProgress] = useState(0);
   const [error, setError]       = useState<string | null>(null);
-  const [listening, setListening] = useState(false);
-  const recRef = useRef<SpeechRecognizer | null>(null);
-  const Speech = getSpeechCtor();
-
-  function toggleMic() {
-    if (!Speech) return;
-    if (listening) { recRef.current?.stop(); return; }
-    const rec = new Speech();
-    rec.lang = "pt-BR";
-    rec.interimResults = false;
-    rec.onresult = e => setNotes(prev => `${prev} ${transcriptOf(e)}`.trim());
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-    recRef.current = rec;
-    setListening(true);
-    rec.start();
-  }
+  const voice = useVoiceInput(said => setNotes(prev => `${prev} ${said}`.trim().slice(0, 500)));
 
   async function generate() {
     setError(null);
@@ -116,14 +101,16 @@ export function EstiloRoteiro({ trip, onDone, replacing = false }: Props) {
             disabled={busy}
             placeholder="Ex.: ver o pôr do sol na praia, um dia de trilha, frutos do mar, balada no sábado"
           />
-          {Speech && (
-            <button type="button" className={`${styles.mic} ${listening ? styles.live : ""}`} onClick={toggleMic}
-              disabled={busy} aria-label={listening ? "Parar de ouvir" : "Falar o pedido"}>
-              <Icon name="mic" size={20} />
+          {voice.supported && !voice.listening && (
+            <button type="button" className={styles.mic} onClick={voice.start} disabled={busy} aria-label="Falar o pedido">
+              <Icon name="mic" size={22} />
             </button>
           )}
         </div>
       </label>
+
+      {voice.listening && <VoicePanel voice={voice} showTranscript confirmLabel="Usar texto" />}
+      {voice.error && <p className={styles.error}>{voice.error}</p>}
 
       {busy && (
         <div className={styles.progress} aria-live="polite">

@@ -72,7 +72,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: #a0b4c8;
+  color: var(--ink-2);
   font-size: 0.8rem;
 }
 
@@ -133,7 +133,7 @@
 }
 
 .input::placeholder {
-  color: #a0b4c8;
+  color: var(--ink-2);
 }
 
 .eyeBtn {
@@ -155,7 +155,7 @@
 .forgotBtn {
   background: none;
   border: none;
-  color: #4fc3f7;
+  color: var(--sky);
   font-size: 0.8rem;
   cursor: pointer;
   padding: 0;
@@ -166,7 +166,7 @@
 .submitBtn {
   width: 100%;
   padding: 0.9rem;
-  background: linear-gradient(135deg, #1565c0, #4fc3f7);
+  background: linear-gradient(135deg, #1565c0, var(--sky));
   color: #ffffff;
   border: none;
   border-radius: 14px;
@@ -188,7 +188,7 @@
 
 .error {
   font-size: 0.82rem;
-  color: #f87171;
+  color: var(--danger);
   text-align: center;
   margin: 0;
 }
@@ -196,7 +196,7 @@
 /* Footer */
 .footer {
   font-size: 0.85rem;
-  color: #a0b4c8;
+  color: var(--ink-2);
   margin: 0;
   text-align: center;
 }
@@ -204,7 +204,7 @@
 .linkBtn {
   background: none;
   border: none;
-  color: #4fc3f7;
+  color: var(--sky);
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -246,7 +246,7 @@
 
 .modalDesc {
   font-size: 0.85rem;
-  color: #a0b4c8;
+  color: var(--ink-2);
   text-align: center;
   margin: 0;
   line-height: 1.5;
@@ -261,7 +261,7 @@
 .modalClose {
   background: none;
   border: none;
-  color: #a0b4c8;
+  color: var(--ink-2);
   font-size: 0.85rem;
   cursor: pointer;
   text-align: center;
@@ -272,7 +272,7 @@
 
 .info {
   font-size: 0.82rem;
-  color: #4ade80;
+  color: var(--success);
   text-align: center;
   margin: 0;
 }

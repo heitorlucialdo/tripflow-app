@@ -26,12 +26,11 @@ interface Props {
   onInvite: () => void;
   onBudget: () => void;
   onChangeItinerary: () => void;
-  onAskAI: () => void;
 }
 
 type Editing = "origin" | "destination" | null;
 
-export function TripHero({ trip, onInvite, onBudget, onChangeItinerary, onAskAI }: Props) {
+export function TripHero({ trip, onInvite, onBudget, onChangeItinerary }: Props) {
   const { members, updateTrip } = useTrip();
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError]     = useState<string | null>(null);
@@ -79,7 +78,6 @@ export function TripHero({ trip, onInvite, onBudget, onChangeItinerary, onAskAI 
         <div className={styles.overlay}>
           <span className={styles.badge}><i />{badge(trip)}</span>
           <h1 className={styles.brand}>Trip<em>Flow</em></h1>
-          <p className={styles.tripName}>{trip.name}</p>
         </div>
       </section>
 
@@ -88,7 +86,7 @@ export function TripHero({ trip, onInvite, onBudget, onChangeItinerary, onAskAI 
           <button className={styles.place} onClick={() => setEditing("origin")} aria-label={`Trocar partida (${trip.origin})`}>
             <small>Partida</small>
             <strong>{trip.origin}</strong>
-            <span className={styles.swap}><Icon name="pin" size={12} /> trocar</span>
+            <span className={styles.swap}>Trocar</span>
           </button>
           <div className={styles.flight} aria-hidden>
             <span className={styles.dots} />
@@ -98,14 +96,9 @@ export function TripHero({ trip, onInvite, onBudget, onChangeItinerary, onAskAI 
           <button className={`${styles.place} ${styles.placeEnd}`} onClick={() => setEditing("destination")} aria-label={`Trocar chegada (${trip.destination})`}>
             <small>Chegada</small>
             <strong>{trip.destination}</strong>
-            <span className={styles.swap}><Icon name="pin" size={12} /> trocar</span>
+            <span className={styles.swap}>Trocar</span>
           </button>
         </div>
-
-        <p className={styles.dates}>
-          {formatDay(trip.start_date, { day: "2-digit", month: "long" })} a {formatDay(trip.end_date, { day: "2-digit", month: "long", year: "numeric" })}
-          {" · "}{trip.hours_per_day}h de passeio por dia
-        </p>
 
         <div className={styles.members}>
           <div className={styles.avatars}>
@@ -115,14 +108,16 @@ export function TripHero({ trip, onInvite, onBudget, onChangeItinerary, onAskAI 
               </span>
             ))}
           </div>
-          <span className={styles.count}>{members.length} no grupo</span>
-          <button className={styles.inviteMini} onClick={onInvite}><Icon name="plus" size={14} /> Convidar</button>
+          <span className={styles.count}>
+            {formatDay(trip.start_date, { day: "2-digit", month: "short" })} a {formatDay(trip.end_date, { day: "2-digit", month: "short" })}
+            {" · "}{members.length} {members.length === 1 ? "pessoa" : "pessoas"}
+          </span>
+          <button className="btn btn-ghost" onClick={onInvite}><Icon name="plus" size={16} /> Convidar</button>
         </div>
 
         <div className={styles.actions}>
-          <button className={styles.primary} onClick={onChangeItinerary}><Icon name="sparkle" size={16} /> Mudar roteiro</button>
-          <button className={styles.secondary} onClick={onAskAI}><Icon name="mic" size={16} /> Ajustar com IA</button>
-          <button className={styles.ghost} onClick={onBudget}>Quanto vai custar?</button>
+          <button className="btn btn-primary" onClick={onChangeItinerary}><Icon name="sparkle" size={18} /> Mudar roteiro</button>
+          <button className="btn btn-secondary" onClick={onBudget}>Custos</button>
         </div>
       </section>
 
