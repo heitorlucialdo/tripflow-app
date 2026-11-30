@@ -5,33 +5,9 @@ export type IconName =
   | "sparkle" | "plane" | "users" | "user" | "sun" | "moon"
   | "chevron" | "close" | "download" | "share" | "pin"
   | "fork" | "glass" | "coffee" | "music" | "locate"
-  | "calculator" | "mic" | "plus" | "trash" | "up" | "down" | "link" | "calendar"
-  | "menu" | "more" | "vote" | "route" | "edit";
+  | "calculator" | "mic" | "plus" | "trash" | "up" | "down" | "link" | "calendar";
 
 const PATHS: Record<IconName, ReactElement> = {
-  menu: <path d="M4 7h16M4 12h16M4 17h10" />,
-  more: (
-    <>
-      <circle cx="6" cy="12" r="1.3" fill="currentColor" stroke="none" />
-      <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
-      <circle cx="18" cy="12" r="1.3" fill="currentColor" stroke="none" />
-    </>
-  ),
-  vote: (
-    <>
-      <path d="M4 14h16v6H4z" />
-      <path d="M8 14V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V14" />
-      <path d="m10 9 1.5 1.5L14.5 7.5" />
-    </>
-  ),
-  route: (
-    <>
-      <circle cx="6" cy="18" r="2.2" />
-      <circle cx="18" cy="6" r="2.2" />
-      <path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8" strokeDasharray="0.1 3.2" />
-    </>
-  ),
-  edit: <path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16zM13.5 6.5l4 4" />,
   camera: (
     <>
       <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.3l1.4-2h5.6l1.4 2h1.3A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" />

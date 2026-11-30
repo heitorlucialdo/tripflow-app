@@ -369,7 +369,7 @@ export function Globe() {
         onPointerLeave={onUp}
         style={{ cursor: "grab", touchAction: "none" }}
       />
-      <p className="globe-hint">Arraste para girar</p>
+      <p className="globe-hint">Arraste para girar 🌍</p>
     </div>
   );
 }

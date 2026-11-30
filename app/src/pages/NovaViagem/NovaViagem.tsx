@@ -98,7 +98,7 @@ export function NovaViagem({ onClose, onDone }: Props) {
       <div className={styles.glow} aria-hidden />
 
       <header className={styles.top}>
-        <span className={styles.brand}>Trip<em style={{ fontStyle: "normal", color: "var(--sky)" }}>Flow</em></span>
+        <span className={styles.brand}>TripFlow</span>
         {onClose && !trip && (
           <button className={styles.close} onClick={onClose} aria-label="Fechar">
             <Icon name="close" size={18} />
@@ -118,13 +118,13 @@ export function NovaViagem({ onClose, onDone }: Props) {
         <>
           <div className={styles.head}>
             <h1 className={styles.title}>Para onde<br /><em>vamos?</em></h1>
-            <p className={styles.sub}>De onde vocês saem e para onde vão.</p>
+            <p className={styles.sub}>De onde vocês saem e para onde a galera vai. Depois é só chamar os amigos.</p>
           </div>
 
-          <div className={styles.inviteTeaser}>
+          <button className={styles.inviteTeaser} onClick={() => document.getElementById("destino")?.focus()} type="button">
             <span className={styles.inviteIcons}><Icon name="users" size={18} /></span>
-            <span><strong>Viagem com amigos</strong><small>Você chama a galera no passo 3</small></span>
-          </div>
+            <span><strong>Viagem com amigos</strong><small>Você convida o grupo logo depois de escolher a rota</small></span>
+          </button>
 
           <section className={styles.card}>
             <div className={styles.stepHead}><span className={styles.dot} data-done={!!origin} /><span className={styles.stepLabel}>Saindo de</span></div>
@@ -169,7 +169,7 @@ export function NovaViagem({ onClose, onDone }: Props) {
         <>
           <div className={styles.head}>
             <h1 className={styles.title}>Quantos <em>dias?</em></h1>
-            <p className={styles.sub}>E quanto tempo por dia vocês querem passear.</p>
+            <p className={styles.sub}>E quanto tempo por dia a galera quer passear.</p>
           </div>
 
           <section className={styles.card}>
@@ -237,7 +237,7 @@ export function NovaViagem({ onClose, onDone }: Props) {
         <>
           <div className={styles.head}>
             <h1 className={styles.title}>Qual o <em>estilo?</em></h1>
-            <p className={styles.sub}>A IA monta todos os dias. Depois dá para trocar qualquer passeio.</p>
+            <p className={styles.sub}>A IA monta todos os dias. Depois dá para trocar qualquer passeio por texto, áudio ou foto.</p>
           </div>
           <EstiloRoteiro trip={trip} onDone={onDone} />
           <button className={styles.skip} onClick={onDone}>Pular, monto depois</button>

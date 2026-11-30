@@ -20,7 +20,7 @@ import { useNotes } from "./hooks/useNotes";
 import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./hooks/useAuth";
 import { useTrip } from "./hooks/useTrip";
-import { Icon } from "./components/Icon";
+import { ThemeToggle } from "./components/ThemeToggle";
 import { Login } from "./pages/Login/Login";
 import { SplashScreen } from "./components/SplashScreen/SplashScreen";
 import { Cadastro } from "./pages/Cadastro/Cadastro";
@@ -31,13 +31,15 @@ import { Grupo } from "./pages/Grupo/Grupo";
 import { NovaViagem } from "./pages/NovaViagem/NovaViagem";
 import { Votacao } from "./pages/Votacao/Votacao";
 import { EstiloRoteiro } from "./components/EstiloRoteiro/EstiloRoteiro";
+import { AssistenteRoteiro } from "./components/AssistenteRoteiro/AssistenteRoteiro";
 import { Sheet } from "./components/Sheet/Sheet";
 import { Viagens } from "./pages/Viagens/Viagens";
 import { Convite } from "./pages/Convite/Convite";
 import { ComoVai } from "./components/ComoVai/ComoVai";
-import { Assistente, type AssistantMode } from "./components/Assistente/Assistente";
+import { Assistente } from "./components/Assistente/Assistente";
 import { DAYS } from "./data";
 import { PENDING_INVITE_KEY, DEMO_TRIP_ID } from "./lib/trip-context";
+import { DemoAviso } from "./components/BoasVindas/BoasVindas";
 import "./App.css";
 
 const TABS: Tab[] = ["home", "fotos", "gastos", "checklist", "memorias", "aovivo", "mapa", "votacao", "orcamento", "passagens"];
@@ -73,11 +75,12 @@ export default function App() {
   const [showGrupo, setShowGrupo]     = useState(false);
   const [showViagens, setShowViagens] = useState(false);
   const [showComoVai, setShowComoVai] = useState(false);
-  const [assistant, setAssistant]     = useState<AssistantMode | null>(null);
+  const [showAssistente, setShowAssistente] = useState(false);
   const { notes, save }               = useNotes();
   const { user, loading }             = useAuth();
   const [showNova, setShowNova]       = useState(false);
   const [showEstilo, setShowEstilo]   = useState(false);
+  const [showAjuste, setShowAjuste]   = useState(false);
 
   function openTab(t: Tab) {
     setTab(t);
@@ -144,15 +147,16 @@ export default function App() {
 
   return (
     <>
-      <header className="topbar">
-        <button className="icon-btn" onClick={() => setMenuOpen(true)} aria-label="Abrir menu">
-          <Icon name="menu" size={22} />
-        </button>
-        {tab !== "home" && <span className="topbar-title">Trip<b>Flow</b></span>}
-        {activeTrip
-          ? <button className="icon-btn" onClick={() => setShowGrupo(true)} aria-label="Convidar amigos"><Icon name="users" size={20} /></button>
-          : <span style={{ width: 48 }} aria-hidden />}
-      </header>
+      {/* Hamburguer — top-left, sempre visível */}
+      <button
+        className="menu-btn"
+        onClick={() => setMenuOpen(true)}
+        aria-label="Abrir menu"
+      >
+        <span /><span /><span />
+      </button>
+
+      <ThemeToggle />
 
       {/* Menu lateral */}
       <MenuLateral
@@ -162,7 +166,6 @@ export default function App() {
         onOpenGrupo={() => setShowGrupo(true)}
         onOpenComoVai={() => setShowComoVai(true)}
         onOpenVotacao={() => openTab("votacao")}
-        onOpenCustos={() => openTab("orcamento")}
         onOpenFotos={() => openTab("fotos")}
         onOpenMemorias={() => openTab("memorias")}
         onOpenViagens={() => setShowViagens(true)}
@@ -177,8 +180,9 @@ export default function App() {
             onInvite={() => setShowGrupo(true)}
             onBudget={() => setTab("orcamento")}
             onChangeItinerary={() => setShowEstilo(true)}
+            onAskAI={() => setShowAjuste(true)}
           />
-          <RoteiroViagem key={activeTrip.id} trip={activeTrip} onAskAI={() => setAssistant("roteiro")} />
+          <RoteiroViagem key={activeTrip.id} trip={activeTrip} onAskAI={() => setShowAjuste(true)} />
           <footer className="site-footer">TripFlow · {activeTrip.name}</footer>
         </>
       )}
@@ -186,9 +190,10 @@ export default function App() {
       {/* HOME — viagem demo: Hero + Roteiro + Resumo */}
       {tab === "home" && !activeTrip && !welcome && (
         <>
+          {user && <DemoAviso onCreate={openCreateTrip} />}
           <Hero route={DEMO_ROUTE} onPlan={openCreateTrip} onChangeRoute={openCreateTrip} />
           <section id="itinerary" className="itinerary">
-            <h2 className="section-title">Roteiro</h2>
+            <h2 className="section-title">O roteiro</h2>
             {DAYS.map((day, i) => (
               <DayBlock key={day.num} day={day} index={i} onPlaceClick={setActivePlace} />
             ))}
@@ -214,7 +219,7 @@ export default function App() {
       )}
 
       {!welcome && (
-        <BottomNav tab={tab} setTab={handleTab} tripMode={Boolean(activeTrip)} onAssistant={() => setAssistant("roteiro")} />
+        <BottomNav tab={tab} setTab={handleTab} tripMode={Boolean(activeTrip)} onAssistant={() => setShowAssistente(true)} />
       )}
       <InstallPrompt />
 
@@ -245,7 +250,8 @@ export default function App() {
           <EstiloRoteiro trip={activeTrip} replacing onDone={() => setShowEstilo(false)} />
         </Sheet>
       )}
-      {assistant && <Assistente initialMode={assistant} onClose={() => setAssistant(null)} onOpenViagens={() => setShowViagens(true)} />}
+      {showAjuste && activeTrip && <AssistenteRoteiro trip={activeTrip} onClose={() => setShowAjuste(false)} />}
+      {showAssistente && <Assistente onClose={() => setShowAssistente(false)} onOpenViagens={() => setShowViagens(true)} />}
     </>
   );
 }

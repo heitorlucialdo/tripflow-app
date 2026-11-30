@@ -1,4 +1,3 @@
-import { Icon } from "./Icon";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useTrip } from "../hooks/useTrip";
@@ -178,7 +177,7 @@ function GastosView({ people, gastos, acertos = [], me = null, pixDescription, o
               <div className="gasto-right">
                 <span className="gasto-valor">{brl(g.valor)}</span>
                 {g.canRemove && (
-                  <button className="gasto-del" onClick={() => run(() => onRemove(g.id))} title="Remover" aria-label="Remover gasto"><Icon name="close" size={16} /></button>
+                  <button className="gasto-del" onClick={() => run(() => onRemove(g.id))} title="Remover" aria-label="Remover gasto">✕</button>
                 )}
               </div>
             </div>
@@ -239,7 +238,7 @@ function GastosView({ people, gastos, acertos = [], me = null, pixDescription, o
 
           <button className="gasto-btn-add" onClick={addGasto}
             disabled={saving || !descricao.trim() || !(valorNum > 0) || participantes.length === 0 || !pagador}>
-            {saving ? "Salvando..." : "Adicionar gasto"}
+            {saving ? "Salvando..." : "✓ Adicionar gasto"}
           </button>
         </div>
       )}
@@ -249,7 +248,7 @@ function GastosView({ people, gastos, acertos = [], me = null, pixDescription, o
           {transfers.length === 0 && gastos.length === 0 && <p className="gastos-vazio">Adicione gastos para ver a divisão.</p>}
           {transfers.length === 0 && gastos.length > 0 && (
             <div className="divisao-ok">
-              <span className="divisao-ok-icon"><Icon name="sparkle" size={28} /></span>
+              <span className="divisao-ok-icon">🎉</span>
               <p>Tudo quitado! Ninguém deve nada a ninguém.</p>
             </div>
           )}

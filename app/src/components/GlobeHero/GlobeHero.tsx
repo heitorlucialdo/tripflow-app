@@ -85,7 +85,7 @@ export default function GlobeHero({ from, to }: Props) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(window.devicePixelRatio);
     renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
-    renderer.setClearColor(isLight() ? 0xf3f6fd : 0x070c1b);
+    renderer.setClearColor(isLight() ? 0xf3f6fd : 0x060b1c);
     wrapper.appendChild(renderer.domElement);
 
     // ── Scene & Camera ──
@@ -139,7 +139,7 @@ export default function GlobeHero({ from, to }: Props) {
     // ── Atmosphere ──
     const atmoGeo = new THREE.SphereGeometry(GLOBE_R * 1.04, 64, 64);
     const atmoMat = new THREE.MeshPhongMaterial({
-      color: 0x45d4ff,
+      color: 0x4fc3f7,
       transparent: true,
       opacity: isLight() ? 0.35 : 0.15,
       side: THREE.BackSide,
@@ -156,7 +156,7 @@ export default function GlobeHero({ from, to }: Props) {
     const markerGeo = new THREE.SphereGeometry(0.022, 16, 16);
 
     const cuiabaPos  = latLonToVec3(from.lat, from.lng, GLOBE_R + 0.01);
-    const cuiabaMesh = new THREE.Mesh(markerGeo, new THREE.MeshBasicMaterial({ color: 0x45d4ff }));
+    const cuiabaMesh = new THREE.Mesh(markerGeo, new THREE.MeshBasicMaterial({ color: 0x3dd9ff }));
     cuiabaMesh.position.copy(cuiabaPos);
     globeGroup.add(cuiabaMesh);
 
@@ -202,8 +202,8 @@ export default function GlobeHero({ from, to }: Props) {
     const arcLine = new THREE.Points(arcGeo, arcMat);
     globeGroup.add(arcLine);
 
-    const SKY   = new THREE.Color(0x45d4ff);
-    const DIM   = new THREE.Color(0x1779e8).multiplyScalar(0.55);
+    const SKY   = new THREE.Color(0x3dd9ff);
+    const DIM   = new THREE.Color(0x1f7bff).multiplyScalar(0.55);
     const tmpColor = new THREE.Color();
 
     // ── Mini avião: sprite sempre de frente, girado na direção do voo ──
@@ -265,7 +265,7 @@ export default function GlobeHero({ from, to }: Props) {
     // ── Theme observer — reacts to dark/light toggle without remounting ──
     const applyTheme = () => {
       const light = isLight();
-      renderer.setClearColor(light ? 0xf3f6fd : 0x070c1b);
+      renderer.setClearColor(light ? 0xf3f6fd : 0x060b1c);
       stars.visible  = !light;
       atmoMat.opacity = light ? 0.35 : 0.15;
       atmoMat.needsUpdate = true;

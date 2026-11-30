@@ -4,19 +4,24 @@ export type Tab = "home" | "fotos" | "gastos" | "checklist" | "memorias" | "aovi
 
 type Item = { id: Tab; icon: IconName; label: string };
 
-// Viagem real: o que o grupo usa todo dia. O resto fica no menu lateral.
-const TRIP: [Item, Item, Item, Item] = [
-  { id: "home",    icon: "route",     label: "Roteiro" },
-  { id: "votacao", icon: "vote",      label: "Votação" },
-  { id: "gastos",  icon: "wallet",    label: "Gastos"  },
-  { id: "mapa",    icon: "map",       label: "Mapa"    },
+const LEFT_ITEMS: Item[] = [
+  { id: "gastos",    icon: "wallet",    label: "Gastos" },
+  { id: "checklist", icon: "checklist", label: "Lista"  },
+];
+const RIGHT_ITEMS: Item[] = [
+  { id: "aovivo",   icon: "radar", label: "Ao Vivo"  },
+  { id: "mapa",     icon: "map",   label: "Mapa"     },
 ];
 
-const DEMO: [Item, Item, Item, Item] = [
-  { id: "home",      icon: "route",     label: "Roteiro" },
-  { id: "gastos",    icon: "wallet",    label: "Gastos"  },
-  { id: "checklist", icon: "checklist", label: "Lista"   },
-  { id: "mapa",      icon: "map",       label: "Mapa"    },
+// Numa viagem real só aparecem as telas que já funcionam com o grupo;
+// as demais seguem presas à viagem demo.
+const TRIP_LEFT: Item[] = [
+  { id: "gastos",    icon: "wallet",     label: "Gastos"    },
+  { id: "orcamento", icon: "calculator", label: "Orçamento" },
+];
+const TRIP_RIGHT: Item[] = [
+  { id: "mapa",  icon: "map",   label: "Mapa"  },
+  { id: "grupo", icon: "users", label: "Grupo" },
 ];
 
 interface Props {
@@ -27,7 +32,13 @@ interface Props {
 }
 
 export function BottomNav({ tab, setTab, tripMode = false, onAssistant }: Props) {
-  const [a, b, c, d] = tripMode ? TRIP : DEMO;
+  const left  = tripMode ? TRIP_LEFT  : LEFT_ITEMS;
+  const right = tripMode ? TRIP_RIGHT : RIGHT_ITEMS;
+
+  function go(t: Tab) {
+    setTab(t);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
 
   function renderItem(item: Item) {
     const active = tab === item.id;
@@ -35,10 +46,13 @@ export function BottomNav({ tab, setTab, tripMode = false, onAssistant }: Props)
       <button
         key={item.id}
         className={`bnav-item ${active ? "bnav-active" : ""}`}
-        onClick={() => { setTab(item.id); window.scrollTo({ top: 0, behavior: "instant" }); }}
+        onClick={() => go(active ? "home" : item.id)}
         aria-current={active ? "page" : undefined}
+        aria-label={item.label}
       >
-        <span className="bnav-icon-wrap"><Icon name={item.icon} size={22} /></span>
+        <span className="bnav-icon-wrap">
+          <Icon name={item.icon} size={22} />
+        </span>
         <span className="bnav-label">{item.label}</span>
       </button>
     );
@@ -47,13 +61,14 @@ export function BottomNav({ tab, setTab, tripMode = false, onAssistant }: Props)
   return (
     <nav className="bottom-nav" aria-label="Navegação principal">
       <div className="bnav-pill">
-        {renderItem(a)}
-        {renderItem(b)}
-        <button className="bnav-center" aria-label="Assistente de IA" onClick={onAssistant}>
-          <Icon name="sparkle" size={24} />
+        {left.map(renderItem)}
+
+        <button className="bnav-center" aria-label="Abrir assistente" onClick={onAssistant}>
+          <span className="bnav-center-ring" />
+          <Icon name="sparkle" size={24} strokeWidth={1.6} />
         </button>
-        {renderItem(c)}
-        {renderItem(d)}
+
+        {right.map(renderItem)}
       </div>
     </nav>
   );

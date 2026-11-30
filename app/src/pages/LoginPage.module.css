@@ -39,7 +39,7 @@
 .title {
   font-size: 1.4rem;
   font-weight: 800;
-  color: var(--neon, var(--sky));
+  color: var(--neon, #00c8ff);
   letter-spacing: 0.5px;
   text-align: center;
   margin: 0;
@@ -125,7 +125,7 @@
 }
 
 .input:focus {
-  border-color: var(--neon, var(--sky));
+  border-color: var(--neon, #00c8ff);
 }
 
 .input::placeholder {
@@ -145,7 +145,7 @@
 .submitBtn {
   width: 100%;
   padding: 0.8rem;
-  background: var(--neon, var(--sky));
+  background: var(--neon, #00c8ff);
   color: #000;
   border: none;
   border-radius: 10px;
@@ -161,14 +161,14 @@
 
 .error {
   font-size: 0.82rem;
-  color: var(--danger);
+  color: #f87171;
   text-align: center;
   margin: 0;
 }
 
 .info {
   font-size: 0.82rem;
-  color: var(--success);
+  color: #4ade80;
   text-align: center;
   margin: 0;
 }
@@ -184,5 +184,5 @@
 }
 
 .switchMode:hover {
-  color: var(--neon, var(--sky));
+  color: var(--neon, #00c8ff);
 }

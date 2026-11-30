@@ -21,7 +21,7 @@ interface Vote {
 const CHOICES: { id: Choice; label: string }[] = [
   { id: "vou",     label: "Vou" },
   { id: "nao_vou", label: "Não vou" },
-  { id: "outro",   label: "Outro" },
+  { id: "outro",   label: "Vou em outro" },
 ];
 
 export function Votacao({ trip, onOpenRoteiro }: { trip: Trip; onOpenRoteiro: () => void }) {
@@ -57,8 +57,9 @@ export function Votacao({ trip, onOpenRoteiro }: { trip: Trip; onOpenRoteiro: ()
   return (
     <section className={styles.wrap}>
       <header className={styles.head}>
-        <h1 className={styles.title}>Quem <em>vai?</em></h1>
-        <p className={styles.sub}>Marque se vai em cada passeio. O grupo vê na hora.</p>
+        <span className={styles.kicker}>Votação do grupo</span>
+        <h1 className={styles.title}>O que vamos <em>fazer?</em></h1>
+        <p className={styles.sub}>Cada um marca se vai. O primeiro passeio do dia fica em destaque.</p>
       </header>
 
       <div className={styles.days} role="tablist" aria-label="Dias">
@@ -78,7 +79,7 @@ export function Votacao({ trip, onOpenRoteiro }: { trip: Trip; onOpenRoteiro: ()
       {!loading && !main && (
         <div className={styles.emptyCard}>
           <p>Nenhum passeio neste dia ainda.</p>
-          <button className="btn btn-primary" onClick={onOpenRoteiro}>Ver roteiro</button>
+          <button className={styles.cta} onClick={onOpenRoteiro}>Ver roteiro</button>
         </div>
       )}
 
@@ -88,7 +89,7 @@ export function Votacao({ trip, onOpenRoteiro }: { trip: Trip; onOpenRoteiro: ()
 
       {others.length > 0 && (
         <>
-          <h2 className={styles.sectionTitle}>Depois</h2>
+          <h2 className={styles.sectionTitle}>Outros passeios do dia</h2>
           <div className={styles.list}>
             {others.map(it => (
               <VoteCard key={it.id} item={it} members={members} votes={votes} userId={user?.id}

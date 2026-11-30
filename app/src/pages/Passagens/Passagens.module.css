@@ -136,7 +136,7 @@
   background: rgba(255, 80, 80, 0.12);
   border: 1px solid rgba(255, 80, 80, 0.3);
   border-radius: 10px;
-  color: var(--danger);
+  color: #ff6b6b;
   font-size: 0.9rem;
 }
 
@@ -216,7 +216,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  border: 2px solid var(--color-accent, var(--sky));
+  border: 2px solid var(--color-accent, #00c8ff);
   flex-shrink: 0;
 }
 
@@ -268,7 +268,7 @@
 .price {
   font-size: 1.2rem;
   font-weight: 700;
-  color: var(--color-accent, var(--sky));
+  color: var(--color-accent, #00c8ff);
 }
 
 .perPerson {
@@ -286,7 +286,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--success);
+  color: #3ee08f;
 }
 
 .insight {
@@ -330,7 +330,7 @@
   padding: 0 1rem;
   border-radius: 12px;
   border: 1px solid rgba(61, 217, 255, 0.45);
-  color: var(--sky);
+  color: #3dd9ff;
   font-weight: 600;
   text-decoration: none;
 }

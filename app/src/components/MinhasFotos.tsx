@@ -1,4 +1,3 @@
-import { Icon } from "./Icon";
 import { useRef, useState } from "react";
 import { usePhotoStore } from "../hooks/usePhotoStore";
 
@@ -63,14 +62,14 @@ export function MinhasFotos() {
             <img src={pendingUrl} alt="prévia" className="photo-confirm-img" />
             <input
               className="photo-caption-input"
-              placeholder="Legenda (ex.: Mureta da Urca)"
+              placeholder="Legenda (ex: Mureta da Urca 🍺)"
               value={captionDraft}
               onChange={(e) => setCaptionDraft(e.target.value)}
               autoFocus
             />
             <div className="photo-confirm-btns">
               <button className="photo-btn-cancel" onClick={() => setPendingUrl(null)}>Cancelar</button>
-              <button className="photo-btn-save" onClick={confirmAdd}>Salvar foto</button>
+              <button className="photo-btn-save" onClick={confirmAdd}>✓ Salvar foto</button>
             </div>
           </div>
         </div>
@@ -104,7 +103,7 @@ export function MinhasFotos() {
           className="lightbox-overlay"
           onClick={(e) => { if (e.target === e.currentTarget) setLightbox(null); }}
         >
-          <button className="lightbox-close" onClick={() => setLightbox(null)} aria-label="Fechar"><Icon name="close" size={20} /></button>
+          <button className="lightbox-close" onClick={() => setLightbox(null)}>✕</button>
           <button className="lightbox-nav lightbox-prev" onClick={prev}>‹</button>
 
           <div className="lightbox-content">
@@ -128,7 +127,7 @@ export function MinhasFotos() {
                 }
               }}
             >
-              {deleting === photos[lightbox].id ? "Confirmar exclusão" : "Excluir foto"}
+              {deleting === photos[lightbox].id ? "⚠️ Confirmar exclusão" : "🗑️ Excluir foto"}
             </button>
           </div>
 

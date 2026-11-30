@@ -1,9 +1,7 @@
 import { useRef, useState } from "react";
 import { Icon } from "../Icon";
 import { parseExpense, type ExpenseDraft } from "../../lib/api";
-import { imageToDataUrl } from "../../lib/media";
-import { useVoiceInput } from "../../hooks/useVoiceInput";
-import { VoicePanel } from "../Voz/VoicePanel";
+import { getSpeechCtor, imageToDataUrl, type SpeechRecognizer } from "../../lib/media";
 import styles from "./LancamentoRapido.module.css";
 
 interface Props {
@@ -14,8 +12,12 @@ interface Props {
 export function LancamentoRapido({ tripId, onDraft }: Props) {
   const [text, setText]           = useState("");
   const [busy, setBusy]           = useState(false);
+  const [listening, setListening] = useState(false);
   const [error, setError]         = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const recRef  = useRef<SpeechRecognizer | null>(null);
+  const SpeechCtor = getSpeechCtor();
+
   async function send(input: { text?: string; image?: string }) {
     setBusy(true); setError(null);
     try {
@@ -28,7 +30,22 @@ export function LancamentoRapido({ tripId, onDraft }: Props) {
     }
   }
 
-  const voice = useVoiceInput(said => { setText(said); send({ text: said }); });
+  function toggleMic() {
+    if (!SpeechCtor) return;
+    if (listening) { recRef.current?.stop(); return; }
+    const rec = new SpeechCtor();
+    rec.lang = "pt-BR";
+    rec.interimResults = false;
+    rec.onresult = e => {
+      const said = Array.from(e.results).map(r => r[0].transcript).join(" ").trim();
+      if (said) { setText(said); send({ text: said }); }
+    };
+    rec.onerror = () => setError("Não consegui ouvir. Tente de novo ou digite.");
+    rec.onend = () => setListening(false);
+    recRef.current = rec;
+    setListening(true);
+    rec.start();
+  }
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -61,8 +78,9 @@ export function LancamentoRapido({ tripId, onDraft }: Props) {
           disabled={busy}
           aria-label="Descreva o gasto"
         />
-        {voice.supported && (
-          <button type="button" className={styles.iconBtn} onClick={voice.start} disabled={busy || voice.listening} aria-label="Falar o gasto">
+        {SpeechCtor && (
+          <button type="button" className={`${styles.iconBtn} ${listening ? styles.live : ""}`}
+            onClick={toggleMic} disabled={busy} aria-label={listening ? "Parar de ouvir" : "Falar o gasto"}>
             <Icon name="mic" size={20} />
           </button>
         )}
@@ -72,11 +90,10 @@ export function LancamentoRapido({ tripId, onDraft }: Props) {
         </button>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
       </form>
-      {voice.listening && <VoicePanel voice={voice} showTranscript />}
       <p className={styles.hint}>
-        {busy ? "Lendo o gasto..." : "Escreva, fale ou fotografe a nota. Você confere antes de salvar."}
+        {busy ? "Lendo o gasto..." : listening ? "Ouvindo..." : "Escreva, fale ou fotografe a nota. Você confere antes de salvar."}
       </p>
-      {(error || voice.error) && <p className={styles.error}>{error || voice.error}</p>}
+      {error && <p className={styles.error}>{error}</p>}
     </div>
   );
 }
