@@ -3006,3 +3006,7 @@ h1, h2, .section-title, .hero-title {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* O Leaflet usa z-index de 400 a 1000 nas camadas do mapa; isolar o contêiner
+   impede que o mapa passe por cima de painéis, menu lateral e barra inferior */
+.mapa-container { position: relative; z-index: 0; isolation: isolate; }
