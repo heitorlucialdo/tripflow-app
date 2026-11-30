@@ -190,3 +190,6 @@
 .choice[data-choice="vou"][data-on="true"] { background: var(--gradient); color: #fff; border-color: transparent; }
 .voterLabel { font-family: var(--font-mono); }
 .cta { border-radius: var(--radius-md); box-shadow: var(--cta-shadow); }
+
+/* A faixa rola na horizontal e isso corta o que sai para cima; o respiro mantém o contador visível */
+.days { padding: 10px 8px 4px; margin: -10px -8px 0; }

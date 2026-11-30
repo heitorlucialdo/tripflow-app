@@ -291,3 +291,6 @@
 .addBtn { border-style: dashed; background: transparent; }
 .error { color: var(--danger); }
 .thumb { border-radius: var(--radius-sm); }
+
+/* A faixa rola na horizontal e isso corta o que sai para cima; o respiro mantém o contador visível */
+.days { padding: 10px 8px 4px; margin: -10px -8px 0; }
