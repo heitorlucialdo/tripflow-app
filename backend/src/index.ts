@@ -26,7 +26,7 @@ app.use(cors({
 // Fotos de nota fiscal chegam em base64; só esta rota aceita corpo grande (a Vercel limita a 4,5 MB),
 // e só depois de autenticar, para ninguém mandar 6 MB sem token.
 app.use("/ai/parse-expense", requireAuth, express.json({ limit: "4mb" }));
-app.use("/ai/itinerary", requireAuth, express.json({ limit: "4mb" }));
+app.use("/ai/itinerary", requireAuth, express.json({ limit: "6mb" }));
 app.use(express.json({ limit: "100kb" }));
 
 const limiter = rateLimit({

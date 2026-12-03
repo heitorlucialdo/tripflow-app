@@ -54,7 +54,6 @@ export interface TripContextValue {
   isAdmin: boolean;
   loading: boolean;
   // true só quando a pessoa escolheu ver a viagem de exemplo
-  demoMode: boolean;
   selectTrip: (id: string | null) => void;
   createTrip: (input: NewTrip) => Promise<Trip>;
   updateTrip: (id: string, patch: TripPatch) => Promise<void>;
@@ -92,9 +91,6 @@ export function tripDays(trip: Pick<Trip, "start_date" | "end_date">): string[] 
 export function formatDay(day: string, opts: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short" }): string {
   return parseDay(day).toLocaleDateString("pt-BR", opts);
 }
-
-// Valor guardado como viagem ativa quando a pessoa abre a demo de propósito.
-export const DEMO_TRIP_ID = "demo";
 
 // Guarda o convite enquanto a pessoa faz login em outra tela.
 export const PENDING_INVITE_KEY = "tripflow-pending-invite";

@@ -17,7 +17,6 @@ app/src/
   hooks/        hooks customizados (prefixo `use`)
   lib/          clientes: supabase.ts, api.ts
   pages/        telas completas (Login, Trip, etc.)
-  data.ts       roteiro demo — NÃO MODIFICAR
 
 backend/src/
   routes/       handlers Express por recurso
@@ -55,10 +54,9 @@ supabase/migrations/   SQL migrations numeradas (001_, 002_, ...)
 
 ## O que NÃO Fazer
 
-- **Não modificar `app/src/data.ts`** — é a fonte de verdade do roteiro demo. Mudanças de conteúdo do roteiro são feitas via banco quando o backend estiver pronto
+- **Sem dados de exemplo (mock) no app** — a viagem demo do Rio foi removida; todo conteúdo vem do Supabase ou da IA
 - **Não criar arquivos `.md`** sem que o usuário peça explicitamente
 - **Não instalar dependências** sem confirmar com o usuário
-- **Não tocar em `app/public/imgs/`** — imagens estáticas do roteiro demo, não são geradas por código
 - **Não usar `localStorage`** para dados que precisam ser compartilhados entre usuários
 - **Não fazer `git push`** sem o usuário pedir explicitamente
 

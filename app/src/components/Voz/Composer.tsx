@@ -66,7 +66,7 @@ export function Composer({ onSend, onLive, busy, placeholder, allowPhoto = false
           <input className={styles.input} value={text} onChange={e => setText(e.target.value)} maxLength={maxLength}
             placeholder={placeholder} aria-label="Mensagem" autoComplete="off" />
           {showMic ? (
-            <button type="button" className={styles.send} onClick={voice.start} disabled={busy} aria-label="Falar">
+            <button type="button" className={`${styles.send} ${styles.mic}`} onClick={voice.start} disabled={busy} aria-label="Falar">
               <Icon name="mic" size={22} />
             </button>
           ) : (

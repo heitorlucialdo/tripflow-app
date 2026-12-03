@@ -22,13 +22,13 @@ export interface ItineraryItem {
   image_url: string | null;
 }
 
-export const CATEGORY_INFO: Record<ItemCategory, { label: string; icon: IconName }> = {
-  passeio:     { label: "Passeio",     icon: "sun" },
-  restaurante: { label: "Restaurante", icon: "fork" },
-  bar:         { label: "Bar",         icon: "glass" },
-  balada:      { label: "Balada",      icon: "music" },
-  cafe:        { label: "Café",        icon: "coffee" },
-  transporte:  { label: "Transporte",  icon: "plane" },
+export const CATEGORY_INFO: Record<ItemCategory, { label: string; icon: IconName; emoji: string }> = {
+  passeio:     { label: "Passeio",     icon: "sun", emoji: "📍" },
+  restaurante: { label: "Restaurante", icon: "fork", emoji: "🍽️" },
+  bar:         { label: "Bar",         icon: "glass", emoji: "🍸" },
+  balada:      { label: "Balada",      icon: "music", emoji: "🪩" },
+  cafe:        { label: "Café",        icon: "coffee", emoji: "☕" },
+  transporte:  { label: "Transporte",  icon: "plane", emoji: "✈️" },
 };
 
 export const costLabel = (c: number) => (c === 0 ? "Grátis" : "$".repeat(c));
@@ -180,10 +180,10 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
               <span className={styles.time}>{item.start_time ? item.start_time.slice(0, 5) : "--:--"}</span>
               {item.image_url
                 ? <img className={styles.thumb} src={item.image_url} alt="" loading="lazy" />
-                : <span className={styles.thumb} data-cat={item.category}><Icon name={CATEGORY_INFO[item.category]?.icon ?? "pin"} size={20} /></span>}
+                : <span className={styles.thumb} data-cat={item.category} aria-hidden>{CATEGORY_INFO[item.category]?.emoji ?? "📍"}</span>}
               <div className={styles.itemText}>
                 <span className={styles.itemTags}>
-                  <b data-cat={item.category}>{CATEGORY_INFO[item.category]?.label ?? "Passeio"}</b>
+                  <b data-cat={item.category}>{CATEGORY_INFO[item.category]?.emoji} {CATEGORY_INFO[item.category]?.label ?? "Passeio"}</b>
                   <span>{costLabel(item.cost_level)}</span>
                   {duration(item.duration_min) && <span>{duration(item.duration_min)}</span>}
                 </span>

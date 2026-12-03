@@ -46,3 +46,15 @@ export function imageToDataUrl(file: File): Promise<string> {
     img.src = url;
   });
 }
+
+export const DOC_ACCEPT = ".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+export const DOC_MAX_BYTES = 2.5 * 1024 * 1024;
+
+export function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Não consegui ler o arquivo."));
+    reader.readAsDataURL(file);
+  });
+}

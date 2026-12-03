@@ -294,3 +294,24 @@
 
 /* A faixa rola na horizontal e isso corta o que sai para cima; o respiro mantém o contador visível */
 .days { padding: 10px 8px 4px; margin: -10px -8px 0; }
+
+/* Itens no padrão das referências: foto real ou ladrilho pastel com emoji */
+.thumb { width: 60px; height: 60px; border-radius: 18px; font-size: 1.7rem; line-height: 1; background: var(--amber-soft); }
+.thumb[data-cat="restaurante"] { background: #FFE6DA; }
+.thumb[data-cat="bar"], .thumb[data-cat="balada"] { background: #F6E2FF; }
+.thumb[data-cat="cafe"] { background: #F3E8DC; }
+.thumb[data-cat="transporte"] { background: var(--sky-soft); }
+:global([data-theme="dark"]) .thumb[data-cat="restaurante"] { background: rgba(255, 140, 90, 0.16); }
+:global([data-theme="dark"]) .thumb[data-cat="bar"], :global([data-theme="dark"]) .thumb[data-cat="balada"] { background: rgba(200, 130, 255, 0.16); }
+:global([data-theme="dark"]) .thumb[data-cat="cafe"] { background: rgba(220, 170, 120, 0.16); }
+
+.itemTags { font-size: 0.78rem; gap: 0.4rem; }
+.itemTags b, .itemTags span { padding: 0.18rem 0.55rem; border-radius: 999px; letter-spacing: 0; text-transform: none; font-weight: 700; background: var(--surface-2); }
+.itemTags span::before { content: none; }
+.itemTags b { background: var(--amber-soft); color: var(--amber); }
+.itemTags b[data-cat="restaurante"] { background: #FFE6DA; color: #B4461A; }
+.itemTags b[data-cat="cafe"] { background: #F3E8DC; color: #8A5A2B; }
+.itemTags b[data-cat="bar"], .itemTags b[data-cat="balada"] { background: #F6E2FF; color: #8A3BB8; }
+:global([data-theme="dark"]) .itemTags b[data-cat="restaurante"] { background: rgba(255, 140, 90, 0.16); color: #FFAE85; }
+:global([data-theme="dark"]) .itemTags b[data-cat="cafe"] { background: rgba(220, 170, 120, 0.16); color: #E6BD92; }
+:global([data-theme="dark"]) .itemTags b[data-cat="bar"], :global([data-theme="dark"]) .itemTags b[data-cat="balada"] { background: rgba(200, 130, 255, 0.16); color: #D9A6FF; }

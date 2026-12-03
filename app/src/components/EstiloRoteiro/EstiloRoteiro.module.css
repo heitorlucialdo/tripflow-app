@@ -126,3 +126,5 @@
 .notes { background: var(--surface-2); border-radius: var(--radius-sm); }
 .mic { border-radius: var(--radius-sm); }
 .cta { border-radius: var(--radius-md); box-shadow: var(--cta-shadow); min-height: 54px; }
+
+.mic { background: var(--mic-bg); color: var(--mic-ink); border: 0; }

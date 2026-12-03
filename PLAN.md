@@ -88,6 +88,38 @@ Para detalhes técnicos de cada item, consulte [SPEC.md](./SPEC.md).
 
 ---
 
+## Próximo passo — Cadastro completo e fluxo de entrada
+
+Combinado com o Heitor em 03/12/2026. Ordem certa de quem abre o app:
+
+1. **Cadastro / login** — quem já tem conta entra direto na etapa 3
+2. **Convite?** — se a pessoa chegou por um link de convite, entra direto na viagem do grupo (pula a etapa 3)
+3. **Criar a primeira viagem** (assistente em telas, já pronto) — com o botão "Pular, quero ver o app"
+4. **App** — home da viagem; quem pulou cai na home sem viagem, com um cartão grande "Criar minha viagem"
+
+Cadastro mais completo:
+- [ ] Campos: nome completo, nome de usuário (único, @), e-mail, data de nascimento, CPF, senha (ou Google)
+- [ ] CPF: validar dígitos verificadores, único por conta, mostrar mascarado (***.456.789-**), nunca aparecer para outros membros do grupo
+- [ ] Data de nascimento: idade mínima (18 anos, ou definir regra para menores)
+- [ ] Nome de usuário: checar disponibilidade enquanto digita; é o que aparece no grupo e nos convites
+- [ ] Banco: colunas novas em `profiles` (username único, birth_date, cpf) com RLS: só o próprio usuário lê o CPF
+- [ ] Quem entra com Google completa os campos que faltam numa tela depois do login
+- [ ] Tela "Meu perfil" para editar (CPF e data de nascimento só leitura depois de salvos, ou com confirmação)
+- [ ] LGPD: dizer na tela para que o CPF é usado, link para a política de privacidade, opção de apagar a conta
+- [ ] Mesmo padrão visual do assistente de viagem (uma pergunta por tela, claro e escuro)
+
+## Próximo passo — Home de quem entra no app
+
+Hoje, quem não tem viagem vê só a tela "Sua próxima viagem começa aqui" (BoasVindas) com o botão "Criar minha viagem".
+A viagem demo do Rio (data.ts, public/imgs, Hero, DayBlock, Galeria, Checklist, Ao Vivo) foi apagada em 03/12/2026.
+
+A fazer:
+- [ ] Decidir com o Heitor o conteúdo da home (antes e depois de ter viagem)
+- [ ] Desenhar no padrão das referências em `referencias-ui/` (01 a 13): título em duas cores, cartões suaves, emojis, fotos reais dos lugares, botão fixo embaixo, claro e escuro
+- [ ] Usar foto real do destino (`cityPhoto` em app/src/lib/places.ts) e as fotos dos lugares do roteiro
+- [ ] Possíveis blocos (a validar): viagem atual com capa, contagem de dias, próximo passeio, votações pendentes, gastos do grupo, convite rápido
+- [ ] Rever as telas que eram só da demo e não voltaram: lista "antes de ir", memórias, modo ao vivo
+
 ## Backlog (futuro)
 
 - [ ] Notificações push (Firebase FCM) — nova foto, nova localização

@@ -442,3 +442,18 @@ export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; ln
     Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(s));
 }
+
+// Foto de capa da cidade (imagem principal do artigo da Wikipédia)
+const photoCache = new Map<string, string | null>();
+
+export async function cityPhoto(name: string): Promise<string | null> {
+  if (photoCache.has(name)) return photoCache.get(name) ?? null;
+  try {
+    const pages = await wikiApi({ titles: name, prop: "pageimages", piprop: "thumbnail", pithumbsize: "1200", redirects: "1" });
+    const src = Object.values(pages)[0]?.thumbnail?.source ?? null;
+    photoCache.set(name, src);
+    return src;
+  } catch {
+    return null;
+  }
+}

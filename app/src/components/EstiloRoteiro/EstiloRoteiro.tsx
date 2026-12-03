@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Icon } from "../Icon";
-import { generateItinerary, type PlaceCandidate } from "../../lib/api";
+import { generateItinerary, type PlaceCandidate, type TripDocument } from "../../lib/api";
+import { AnexoRoteiro } from "../AnexoRoteiro/AnexoRoteiro";
 import { fetchAttractions } from "../../lib/places";
 import { useVoiceInput } from "../../hooks/useVoiceInput";
 import { VoicePanel } from "../Voz/VoicePanel";
@@ -11,7 +12,7 @@ const TIERS: { id: TripTier; title: string; desc: string; price: string }[] = [
   { id: "economico",     title: "Econômico",     desc: "Praias, mirantes e comida boa e barata",    price: "$" },
   { id: "medio",         title: "Médio",         desc: "Mistura de grátis e pago, um bar à noite",  price: "$$" },
   { id: "premium",       title: "Premium",       desc: "Experiências, restaurantes e baladas top",  price: "$$$" },
-  { id: "personalizado", title: "Personalizado", desc: "Você fala o que quer e a IA monta",          price: "IA" },
+  { id: "personalizado", title: "Personalizado", desc: "Fale o que quer ou envie seu roteiro (PDF ou Word)",          price: "IA" },
 ];
 
 // Os lugares reais da região vão como sugestão para a IA não inventar endereço
@@ -47,6 +48,7 @@ interface Props {
 export function EstiloRoteiro({ trip, onDone, replacing = false }: Props) {
   const [tier, setTier]         = useState<TripTier>(trip.tier ?? "medio");
   const [notes, setNotes]       = useState("");
+  const [doc, setDoc]           = useState<TripDocument | null>(null);
   const [phase, setPhase]       = useState<"idle" | "places" | "ai">("idle");
   const [progress, setProgress] = useState(0);
   const [error, setError]       = useState<string | null>(null);
@@ -58,7 +60,7 @@ export function EstiloRoteiro({ trip, onDone, replacing = false }: Props) {
     const candidates = await loadCandidates(trip, setProgress);
     setPhase("ai");
     try {
-      await generateItinerary(trip.id, { tier, notes: notes.trim() || undefined, candidates });
+      await generateItinerary(trip.id, { tier, notes: notes.trim() || undefined, candidates, document: tier === "personalizado" && doc ? doc : undefined });
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não consegui montar o roteiro agora.");
@@ -68,7 +70,7 @@ export function EstiloRoteiro({ trip, onDone, replacing = false }: Props) {
   }
 
   const busy = phase !== "idle";
-  const needsNotes = tier === "personalizado" && !notes.trim();
+  const needsNotes = tier === "personalizado" && !notes.trim() && !doc;
 
   return (
     <div className={styles.wrap}>
@@ -89,8 +91,10 @@ export function EstiloRoteiro({ trip, onDone, replacing = false }: Props) {
         ))}
       </div>
 
+      {tier === "personalizado" && <AnexoRoteiro value={doc} onChange={setDoc} disabled={busy} />}
+
       <label className={styles.notesLabel}>
-        {tier === "personalizado" ? "Conte o que o grupo quer fazer" : "Algum pedido? (opcional)"}
+        {tier === "personalizado" ? (doc ? "Quer acrescentar algo? (opcional)" : "Ou conte o que o grupo quer fazer") : "Algum pedido? (opcional)"}
         <div className={styles.notesRow}>
           <textarea
             className={styles.notes}
@@ -115,7 +119,7 @@ export function EstiloRoteiro({ trip, onDone, replacing = false }: Props) {
       {busy && (
         <div className={styles.progress} aria-live="polite">
           <div style={{ width: `${phase === "places" ? 10 + progress * 50 : 75}%` }} />
-          <span>{phase === "places" ? "Procurando lugares reais na região..." : "A IA está montando os dias..."}</span>
+          <span>{phase === "places" ? "Procurando lugares reais na região..." : (doc && tier === "personalizado" ? "A IA está lendo o seu roteiro..." : "A IA está montando os dias...")}</span>
         </div>
       )}
       {error && <p className={styles.error}>{error}</p>}

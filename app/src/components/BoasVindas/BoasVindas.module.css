@@ -2,7 +2,7 @@
   min-height: 100dvh;
   max-width: 520px;
   margin: 0 auto;
-  padding: 5.5rem 1.25rem 3rem;
+  padding: 4.5rem 1.25rem 3rem;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -109,52 +109,21 @@
 .steps strong { color: var(--ink); font-size: 0.95rem; }
 .steps span { color: var(--ink-3); font-size: 0.85rem; }
 
-.demo {
-  align-self: center;
-  min-height: 44px;
-  padding: 0 1rem;
-  border: none;
-  background: transparent;
-  color: var(--ink-3);
-  font: inherit;
-  font-size: 0.9rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
+/* Campos mais próximos uns dos outros */
+.wrap { gap: 0.6rem; padding-top: 4rem; padding-bottom: 2rem; }
+.lead { margin-bottom: 0.3rem; }
+.invite { margin-top: 0.15rem; }
+.steps { margin-top: 0.2rem; gap: 0.4rem; }
+
+/* Globo entre o título e o resto, na largura toda da tela */
+.globe {
+  height: clamp(300px, 44vh, 420px);
+  margin: -0.25rem -1.25rem -0.5rem;
 }
 
-.demoBar {
-  position: fixed;
-  top: 0.75rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  max-width: calc(100vw - 7.5rem);
-  padding: 0.35rem 0.4rem 0.35rem 0.9rem;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: var(--glass, rgba(6, 11, 28, 0.85));
-  backdrop-filter: blur(10px);
-  color: var(--ink-2);
-  font-size: 0.8rem;
-}
-
-.demoBar button {
-  flex: 0 0 auto;
-  min-height: 32px;
-  padding: 0 0.8rem;
-  border: none;
-  border-radius: 999px;
-  background: var(--gradient);
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-@media (max-width: 420px) {
-  .demoBar span { font-size: 0.72rem; }
-}
+/* O globo fica parado no lugar dele; as rotas passam por trás do título e do texto */
+.wrap { position: relative; overflow-x: clip; }
+.globe { position: relative; z-index: 0; }
+.wrap > :not(.globe) { position: relative; z-index: 1; }
+.title, .lead { text-shadow: 0 0 18px var(--night), 0 0 6px var(--night); }
+.wrap > :not(.globe):not(.title):not(.lead) { pointer-events: auto; }

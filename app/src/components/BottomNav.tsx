@@ -1,20 +1,9 @@
 import { Icon, type IconName } from "./Icon";
 
-export type Tab = "home" | "fotos" | "gastos" | "checklist" | "memorias" | "aovivo" | "mapa" | "passagens" | "grupo" | "votacao" | "orcamento";
+export type Tab = "home" | "fotos" | "gastos" | "mapa" | "passagens" | "grupo" | "votacao" | "orcamento";
 
 type Item = { id: Tab; icon: IconName; label: string };
 
-const LEFT_ITEMS: Item[] = [
-  { id: "gastos",    icon: "wallet",    label: "Gastos" },
-  { id: "checklist", icon: "checklist", label: "Lista"  },
-];
-const RIGHT_ITEMS: Item[] = [
-  { id: "aovivo",   icon: "radar", label: "Ao Vivo"  },
-  { id: "mapa",     icon: "map",   label: "Mapa"     },
-];
-
-// Numa viagem real só aparecem as telas que já funcionam com o grupo;
-// as demais seguem presas à viagem demo.
 const TRIP_LEFT: Item[] = [
   { id: "gastos",    icon: "wallet",     label: "Gastos"    },
   { id: "orcamento", icon: "calculator", label: "Orçamento" },
@@ -27,13 +16,12 @@ const TRIP_RIGHT: Item[] = [
 interface Props {
   tab: Tab;
   setTab: (t: Tab) => void;
-  tripMode?: boolean;
   onAssistant: () => void;
 }
 
-export function BottomNav({ tab, setTab, tripMode = false, onAssistant }: Props) {
-  const left  = tripMode ? TRIP_LEFT  : LEFT_ITEMS;
-  const right = tripMode ? TRIP_RIGHT : RIGHT_ITEMS;
+export function BottomNav({ tab, setTab, onAssistant }: Props) {
+  const left  = TRIP_LEFT;
+  const right = TRIP_RIGHT;
 
   function go(t: Tab) {
     setTab(t);

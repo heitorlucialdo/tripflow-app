@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../hooks/useAuth";
-import { TripContext, DEMO_TRIP_ID, TRIP_COLUMNS, type NewTrip, type Trip, type TripMember, type TripPatch } from "../lib/trip-context";
+import { TripContext, TRIP_COLUMNS, type NewTrip, type Trip, type TripMember, type TripPatch } from "../lib/trip-context";
 
 // Só guarda qual viagem a pessoa estava vendo neste aparelho; os dados
 // da viagem em si ficam no Supabase.
@@ -43,13 +43,10 @@ export function TripProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { reloadTrips(); }, [reloadTrips]);
 
-  const demoMode = activeId === DEMO_TRIP_ID;
-
   // Sem escolha válida guardada (ex.: viagem apagada), abre a mais recente
-  // em vez de cair na demo.
   const activeTrip = useMemo(
-    () => demoMode ? null : trips.find(t => t.id === activeId) ?? trips[0] ?? null,
-    [trips, activeId, demoMode],
+    () => trips.find(t => t.id === activeId) ?? trips[0] ?? null,
+    [trips, activeId],
   );
 
   const loadMembers = useCallback(async (tripId: string) => {
@@ -109,8 +106,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const isAdmin = Boolean(user && members.some(m => m.user_id === user.id && m.role === "admin"));
 
   const value = useMemo(() => ({
-    trips, activeTrip, members, isAdmin, loading, demoMode, selectTrip, createTrip, updateTrip, reloadTrips,
-  }), [trips, activeTrip, members, isAdmin, loading, demoMode, selectTrip, createTrip, updateTrip, reloadTrips]);
+    trips, activeTrip, members, isAdmin, loading, selectTrip, createTrip, updateTrip, reloadTrips,
+  }), [trips, activeTrip, members, isAdmin, loading, selectTrip, createTrip, updateTrip, reloadTrips]);
 
   return <TripContext.Provider value={value}>{children}</TripContext.Provider>;
 }

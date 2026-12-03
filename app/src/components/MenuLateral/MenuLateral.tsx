@@ -12,14 +12,13 @@ interface Props {
   onOpenComoVai: () => void;
   onOpenVotacao: () => void;
   onOpenFotos: () => void;
-  onOpenMemorias: () => void;
   onOpenViagens: () => void;
   onOpenPassagens: () => void;
 }
 
-export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenComoVai, onOpenVotacao, onOpenFotos, onOpenMemorias, onOpenViagens, onOpenPassagens }: Props) {
+export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenComoVai, onOpenVotacao, onOpenFotos, onOpenViagens, onOpenPassagens }: Props) {
   const { user } = useAuth();
-  const { activeTrip, demoMode } = useTrip();
+  const { activeTrip } = useTrip();
 
   const avatar   = user?.user_metadata?.avatar_url as string | undefined;
   const name     = user?.user_metadata?.full_name as string | undefined;
@@ -68,7 +67,7 @@ export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenCo
             <span className={styles.itemIcon}><Icon name="calendar" size={20} /></span>
             <div className={styles.itemText}>
               <span className={styles.itemLabel}>Minhas viagens</span>
-              <span className={styles.itemDesc}>{activeTrip ? activeTrip.name : demoMode ? "Exemplo" : "Nenhuma ainda"} · trocar ou criar</span>
+              <span className={styles.itemDesc}>{activeTrip ? activeTrip.name : "Nenhuma ainda"} · trocar ou criar</span>
             </div>
             <Icon name="chevron" size={16} className={styles.chevron} />
           </button>
@@ -87,15 +86,6 @@ export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenCo
             <div className={styles.itemText}>
               <span className={styles.itemLabel}>Minhas fotos</span>
               <span className={styles.itemDesc}>Fotos tiradas na viagem</span>
-            </div>
-            <Icon name="chevron" size={16} className={styles.chevron} />
-          </button>
-
-          <button className={styles.item} onClick={() => handle(onOpenMemorias)}>
-            <span className={styles.itemIcon}><Icon name="film" size={20} /></span>
-            <div className={styles.itemText}>
-              <span className={styles.itemLabel}>Memórias</span>
-              <span className={styles.itemDesc}>Galeria da viagem</span>
             </div>
             <Icon name="chevron" size={16} className={styles.chevron} />
           </button>
@@ -139,7 +129,7 @@ export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenCo
 
         <div className={styles.divider} />
 
-        <div className={styles.version}>TripFlow{demoMode ? " · exemplo" : ""}</div>
+        <div className={styles.version}>TripFlow</div>
       </aside>
     </>
   );

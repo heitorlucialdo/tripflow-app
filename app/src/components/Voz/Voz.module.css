@@ -75,3 +75,5 @@
 
 @keyframes rise { from { transform: translateY(12px); opacity: 0; } }
 @keyframes blink { 50% { opacity: 0.25; } }
+
+.mic { background: var(--mic-bg); color: var(--mic-ink); box-shadow: none; }

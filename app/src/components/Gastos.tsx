@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useTrip } from "../hooks/useTrip";
 import { useTripRows } from "../hooks/useTripRows";
@@ -358,54 +358,6 @@ function GastosView({ people, gastos, acertos = [], me = null, pixDescription, o
   );
 }
 
-// ─── Viagem demo: amigos fixos, dados só neste aparelho ───────────────────────
-
-const AMIGOS = ["Heitor Oliveira", "Paulo Exato", "Ana Julia", "Ludmilla Bastos"];
-const DEMO_KEY = "rj2025-gastos";
-const DEMO_PEOPLE: Person[] = AMIGOS.map(a => ({ id: a, label: a, pixKey: null }));
-
-interface DemoGasto {
-  id: string;
-  descricao: string;
-  valor: number;
-  categoria: string;
-  pagador: string;
-  participantes: string[];
-  data: string;
-}
-
-function loadDemo(): DemoGasto[] {
-  try { return JSON.parse(localStorage.getItem(DEMO_KEY) ?? "[]") as DemoGasto[]; } catch { return []; }
-}
-
-function DemoGastos() {
-  const [gastos, setGastos] = useState<DemoGasto[]>(loadDemo);
-
-  useEffect(() => {
-    try { localStorage.setItem(DEMO_KEY, JSON.stringify(gastos)); } catch { /* armazenamento indisponível */ }
-  }, [gastos]);
-
-  return (
-    <GastosView
-      people={DEMO_PEOPLE}
-      gastos={gastos.map(g => ({
-        id: g.id, descricao: g.descricao, valor: g.valor, categoria: g.categoria,
-        pagadorId: g.pagador, participantes: g.participantes, data: g.data, canRemove: true,
-      }))}
-      onAdd={g => setGastos(prev => [{
-        id: Date.now().toString(),
-        descricao: g.descricao,
-        valor: g.valor,
-        categoria: g.categoria,
-        pagador: g.pagadorId,
-        participantes: g.participantes,
-        data: formatDay(g.data, { day: "2-digit", month: "2-digit", year: "numeric" }),
-      }, ...prev])}
-      onRemove={id => setGastos(prev => prev.filter(g => g.id !== id))}
-    />
-  );
-}
-
 // ─── Viagem real: Supabase com atualização em tempo real ──────────────────────
 
 interface ExpenseRow {
@@ -503,5 +455,5 @@ function TripGastos({ trip }: { trip: Trip }) {
 
 export function Gastos() {
   const { activeTrip } = useTrip();
-  return activeTrip ? <TripGastos trip={activeTrip} /> : <DemoGastos />;
+  return activeTrip ? <TripGastos trip={activeTrip} /> : null;
 }

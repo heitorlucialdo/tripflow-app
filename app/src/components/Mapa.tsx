@@ -23,40 +23,6 @@ interface Pin {
   day: string;
 }
 
-const PINS: Pin[] = [
-  { name: "Copacabana Blue Hotel",     lat: -22.9665, lng: -43.1844, day: "Terça 17/02" },
-  { name: "Pizzaria Oggi",             lat: -22.9862, lng: -43.2176, day: "Terça 17/02" },
-  { name: "Caminhada em Copacabana",   lat: -22.9711, lng: -43.1823, day: "Terça 17/02" },
-  { name: "Mureta da Urca",            lat: -22.9503, lng: -43.1664, day: "Terça 17/02" },
-  { name: "Parque Lage",               lat: -22.9625, lng: -43.2108, day: "Quarta 18/02" },
-  { name: "Jardim Botânico",           lat: -22.9667, lng: -43.2228, day: "Quarta 18/02" },
-  { name: "Ipanema e Leblon",          lat: -22.9868, lng: -43.2029, day: "Quarta 18/02" },
-  { name: "Pôr do sol no Arpoador",    lat: -22.9888, lng: -43.1916, day: "Quarta 18/02" },
-  { name: "Baixo Botafogo",            lat: -22.9448, lng: -43.1861, day: "Quarta 18/02" },
-  { name: "SAARA",                     lat: -22.9048, lng: -43.1817, day: "Quinta 19/02" },
-  { name: "Escadaria Selarón",         lat: -22.9143, lng: -43.1795, day: "Quinta 19/02" },
-  { name: "Arcos da Lapa",             lat: -22.9123, lng: -43.1797, day: "Quinta 19/02" },
-  { name: "Museu do Amanhã",           lat: -22.8944, lng: -43.1803, day: "Quinta 19/02" },
-  { name: "AquaRio",                   lat: -22.8958, lng: -43.1872, day: "Quinta 19/02" },
-  { name: "Bosque Bar",                lat: -22.9741, lng: -43.2303, day: "Quinta 19/02" },
-  { name: "Stand Up Paddle",           lat: -22.9669, lng: -43.1778, day: "Sexta 20/02" },
-  { name: "Forte Duque de Caxias",     lat: -22.9591, lng: -43.1710, day: "Sexta 20/02" },
-  { name: "Sunset Morro da Urca",      lat: -22.9487, lng: -43.1614, day: "Sexta 20/02" },
-  { name: "Bar Urca",                  lat: -22.9472, lng: -43.1659, day: "Sexta 20/02" },
-  { name: "Rio Scenarium",             lat: -22.9082, lng: -43.1804, day: "Sexta 20/02" },
-  { name: "Feira da Glória",           lat: -22.9261, lng: -43.1767, day: "Sábado 21/02" },
-  { name: "Aterro do Flamengo",        lat: -22.9342, lng: -43.1726, day: "Sábado 21/02" },
-];
-
-const DAY_COLORS: Record<string, string> = {
-  "Terça 17/02":  "#3dd9ff",
-  "Quarta 18/02": "#3ee08f",
-  "Quinta 19/02": "#ffc861",
-  "Sexta 20/02":  "#ff8a5b",
-  "Sábado 21/02": "#b9a4ff",
-};
-
-
 const PALETTE = ["#3dd9ff", "#3ee08f", "#ffc861", "#ff8a5b", "#b9a4ff", "#ff6fae", "#7cf2e1"];
 
 // Nomes vêm do que o grupo digitou: montar o popup com textContent evita injeção de HTML.
@@ -114,7 +80,7 @@ export function Mapa() {
     return { pins, dayColors };
   }, [activeTrip, rows]);
 
-  if (!activeTrip || !tripPins) return <MapaView pins={PINS} dayColors={DAY_COLORS} />;
+  if (!activeTrip || !tripPins) return null;
   return <TripMapa key={activeTrip.id} trip={activeTrip} pins={tripPins.pins} dayColors={tripPins.dayColors} />;
 }
 

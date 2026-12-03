@@ -212,9 +212,15 @@ export interface ItineraryOp {
   item: ItemDraft;
 }
 
+// Roteiro que o grupo já montou, em PDF ou Word, como data URL
+export interface TripDocument {
+  name: string;
+  data: string;
+}
+
 export async function generateItinerary(
   tripId: string,
-  opts: { tier: "economico" | "medio" | "premium" | "personalizado"; notes?: string; candidates: PlaceCandidate[] },
+  opts: { tier: "economico" | "medio" | "premium" | "personalizado"; notes?: string; candidates: PlaceCandidate[]; document?: TripDocument },
 ): Promise<number> {
   const data = await request<{ data: { count: number } }>(
     "/ai/itinerary/generate",

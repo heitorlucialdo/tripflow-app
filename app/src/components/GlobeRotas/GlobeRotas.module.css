@@ -1,0 +1,9 @@
+/* O canvas pode passar para fora do espaço reservado (bleed) e ficar por trás do texto */
+.wrapper {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 0;
+}
+
+.wrapper canvas { display: block; }
