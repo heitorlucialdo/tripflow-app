@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useExpandable } from "../../hooks/useExpandable";
 import { Icon } from "../../components/Icon";
 import { Avatar } from "../../components/Sheet/Sheet";
 import { CATEGORY_INFO, costLabel, type ItineraryItem } from "../../components/RoteiroViagem/RoteiroViagem";
@@ -115,7 +116,7 @@ interface CardProps {
 }
 
 function VoteCard({ item, featured = false, members, votes, userId, alternatives, onVote }: CardProps) {
-  const [picking, setPicking] = useState(false);
+  const { open: picking, toggle: togglePicking, close: closePicking, ref } = useExpandable<HTMLElement>(`voto:${item.id}`);
   const itemVotes = votes.filter(v => v.item_id === item.id);
   const mine = itemVotes.find(v => v.user_id === userId);
   const memberOf = (id: string) => members.find(m => m.user_id === id);
@@ -124,13 +125,13 @@ function VoteCard({ item, featured = false, members, votes, userId, alternatives
   const going = itemVotes.filter(v => v.choice === "vou").length;
 
   function choose(c: Choice) {
-    if (c === "outro" && alternatives.length > 0) { setPicking(p => !p); return; }
-    setPicking(false);
+    if (c === "outro" && alternatives.length > 0) { togglePicking(); return; }
+    closePicking();
     onVote(item, c);
   }
 
   return (
-    <article className={featured ? styles.featured : styles.card}>
+    <article ref={ref} className={featured ? styles.featured : styles.card}>
       <div className={styles.media}>
         {item.image_url
           ? <img src={item.image_url} alt="" loading="lazy" />
@@ -162,7 +163,7 @@ function VoteCard({ item, featured = false, members, votes, userId, alternatives
             <small>Qual você prefere?</small>
             {alternatives.map(a => (
               <button key={a.id} data-on={mine?.choice === "outro" && mine.alt_item_id === a.id}
-                onClick={() => { setPicking(false); onVote(item, "outro", a.id); }}>
+                onClick={() => { closePicking(); onVote(item, "outro", a.id); }}>
                 {a.start_time?.slice(0, 5) ?? "--:--"} · {a.title}
               </button>
             ))}

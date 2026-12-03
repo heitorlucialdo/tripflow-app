@@ -185,3 +185,34 @@
   text-transform: uppercase;
   color: var(--ink-3);
 }
+
+.account {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.25rem 1rem 0.5rem;
+}
+
+.accountBtn {
+  flex: 1;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.logout { background: #FFE5E5; border-color: transparent; color: #C2232A; }
+:global([data-theme="dark"]) .logout { background: rgba(255, 90, 90, 0.16); color: #FF9C9C; }
+
+/* Em telas baixas a lista rola e os botões de conta ficam sempre à vista embaixo */
+.nav { min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.nav::-webkit-scrollbar { display: none; }
+.account, .version { flex-shrink: 0; }

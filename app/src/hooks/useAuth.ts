@@ -22,7 +22,8 @@ export function useAuth() {
   async function signInWithGoogle() {
     await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin },
+      // Sem isso o Google entra direto na última conta e "Trocar de conta" não troca nada
+      options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } },
     });
   }
 

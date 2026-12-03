@@ -54,34 +54,58 @@ function shortName(d: NominatimItem): string {
   return d.name || a.city || a.town || a.village || a.municipality || d.display_name.split(",")[0];
 }
 
-export async function geocode(query: string): Promise<GeoResult[]> {
-  const params = new URLSearchParams({
-    format: "jsonv2",
-    limit: "6",
-    countrycodes: "br",
-    addressdetails: "1",
-    "accept-language": "pt-BR",
-    q: query,
-  });
-  const res = await fetch("https://nominatim.openstreetmap.org/search?" + params.toString());
+// Photon (Komoot) usa os mesmos dados do OSM; entra quando o Nominatim limita ou bloqueia o acesso
+interface PhotonFeature {
+  properties: { name?: string; city?: string; county?: string; state?: string; country?: string; countrycode?: string };
+  geometry: { coordinates: [number, number] };
+}
+
+function fromPhoton(f: PhotonFeature): GeoResult {
+  const p = f.properties;
+  const name = p.name || p.city || p.county || "";
+  const parts = [name, p.city !== name ? p.city : undefined, p.state, p.country].filter((s): s is string => !!s);
+  const [lng, lat] = f.geometry.coordinates;
+  return { label: parts.join(", "), name, lat, lng };
+}
+
+async function photon(path: string, params: Record<string, string>): Promise<PhotonFeature[]> {
+  const res = await fetch(`https://photon.komoot.io/${path}?` + new URLSearchParams({ lang: "default", ...params }).toString());
   if (!res.ok) throw new Error("Falha ao buscar endereço");
-  const data = (await res.json()) as NominatimItem[];
-  return data.map((d) => ({ label: d.display_name, name: shortName(d), lat: Number(d.lat), lng: Number(d.lon) }));
+  return ((await res.json()) as { features: PhotonFeature[] }).features;
+}
+
+async function nominatim<T>(path: string, params: Record<string, string>): Promise<T> {
+  const res = await fetch(`https://nominatim.openstreetmap.org/${path}?` + new URLSearchParams(params).toString());
+  if (!res.ok) throw new Error("Falha ao buscar endereço");
+  return (await res.json()) as T;
+}
+
+export async function geocode(query: string): Promise<GeoResult[]> {
+  try {
+    const data = await nominatim<NominatimItem[]>("search", {
+      format: "jsonv2", limit: "6", countrycodes: "br", addressdetails: "1", "accept-language": "pt-BR", q: query,
+    });
+    return data.map((d) => ({ label: d.display_name, name: shortName(d), lat: Number(d.lat), lng: Number(d.lon) }));
+  } catch {
+    const features = await photon("api", { q: query, limit: "12" });
+    return features.filter((f) => f.properties.countrycode === "BR" && f.properties.name).slice(0, 6).map(fromPhoton);
+  }
 }
 
 export async function reverseGeocode(lat: number, lng: number): Promise<GeoResult> {
-  const params = new URLSearchParams({
-    format: "jsonv2",
-    zoom: "10",
-    addressdetails: "1",
-    "accept-language": "pt-BR",
-    lat: String(lat),
-    lon: String(lng),
-  });
-  const res = await fetch("https://nominatim.openstreetmap.org/reverse?" + params.toString());
-  if (!res.ok) throw new Error("Falha ao identificar sua cidade");
-  const d = (await res.json()) as NominatimItem;
-  return { label: d.display_name, name: shortName(d), lat, lng };
+  try {
+    const d = await nominatim<NominatimItem>("reverse", {
+      format: "jsonv2", zoom: "10", addressdetails: "1", "accept-language": "pt-BR", lat: String(lat), lon: String(lng),
+    });
+    return { label: d.display_name, name: shortName(d), lat, lng };
+  } catch {
+    const [f] = await photon("reverse", { lat: String(lat), lon: String(lng) });
+    if (!f) throw new Error("Falha ao identificar sua cidade");
+    // No reverso o "name" é a rua; a cidade é o que interessa
+    const p = f.properties;
+    const city = p.city || p.county || p.name || "";
+    return { label: [city, p.state, p.country].filter(Boolean).join(", "), name: city, lat, lng };
+  }
 }
 
 // ── Wikipédia: pontos turísticos com foto ──
@@ -456,4 +480,77 @@ export async function cityPhoto(name: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+// ── Detalhes de um lugar do roteiro: mais fotos (Wikimedia Commons) e um resumo (Wikipédia) ──
+
+export interface PlaceDetails {
+  photos: string[];
+  summary: string | null;
+}
+
+// Palavras que aparecem em qualquer lugar e não servem para confirmar que a foto é do lugar certo
+const GENERIC = new Set(["restaurante", "bar", "cafe", "praia", "parque", "museu", "igreja", "mirante", "passeio", "centro", "casa", "rua", "praca", "mercado", "feira", "trilha", "morro", "ponte", "lagoa", "jantar", "almoco", "visita", "cidade", "beach", "the", "dos", "das", "del", "para", "com"]);
+
+const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+function keyWords(title: string, city: string): string[] {
+  const cityWords = new Set(fold(city).split(/[^a-z0-9]+/));
+  const words = fold(title).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !cityWords.has(w));
+  return words.filter((w) => !GENERIC.has(w));
+}
+
+// Precisa citar todas as palavras próprias do nome; com uma só (ou nenhuma), o nome inteiro.
+// Melhor ficar sem foto do que mostrar a de outro lugar.
+function mentions(text: string, words: string[], name: string): boolean {
+  const t = fold(text).replace(/_/g, " ");
+  if (words.length < 2) return t.includes(fold(name));
+  const hits = words.filter((w) => t.includes(w)).length;
+  return hits === words.length || (words.length >= 4 && hits >= words.length - 1);
+}
+
+interface CommonsPage { title: string; imageinfo?: { thumburl?: string; mime?: string }[] }
+
+const detailsCache = new Map<string, Promise<PlaceDetails>>();
+
+export function placeDetails(title: string, city: string, cover: string | null): Promise<PlaceDetails> {
+  const cacheKey = `${title}|${city}`;
+  const cached = detailsCache.get(cacheKey);
+  if (cached) return cached;
+
+  const words = keyWords(title, city);
+  const q = `${title} ${city}`;
+
+  // Com a cidade vem primeiro (o Cristo do Rio, não o de Barra Velha); só o nome acha o que fica na cidade vizinha
+  const commons = (search: string) => fetch("https://commons.wikimedia.org/w/api.php?" + new URLSearchParams({
+    action: "query", format: "json", origin: "*",
+    generator: "search", gsrnamespace: "6", gsrlimit: "20", gsrsearch: search,
+    prop: "imageinfo", iiprop: "url|mime", iiurlwidth: "800",
+  }).toString())
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d: { query?: { pages?: Record<string, CommonsPage & { index?: number }> } } | null) =>
+      Object.values(d?.query?.pages ?? {})
+        .sort((x, y) => (x.index ?? 0) - (y.index ?? 0))
+        .filter((p) => mentions(p.title, words, title) && /image\/(jpeg|png|webp)/.test(p.imageinfo?.[0]?.mime ?? ""))
+        .map((p) => p.imageinfo?.[0]?.thumburl)
+        .filter((u): u is string => !!u))
+    .catch(() => [] as string[]);
+  const photos = Promise.all([commons(q), commons(title)]).then(([withCity, anywhere]) => [...withCity, ...anywhere]);
+
+  const summary = wikiApi({
+    generator: "search", gsrsearch: q, gsrlimit: "1",
+    prop: "extracts", exintro: "1", explaintext: "1", exsentences: "3",
+  })
+    .then((pages) => {
+      const p = Object.values(pages)[0] as (WikiPage & { extract?: string }) | undefined;
+      return p?.extract && mentions(p.title, words, title) ? p.extract : null;
+    })
+    .catch(() => null);
+
+  const result = Promise.all([photos, summary]).then(([list, text]) => ({
+    photos: [...new Set([...(cover ? [cover] : []), ...list])].slice(0, 8),
+    summary: text,
+  }));
+  detailsCache.set(cacheKey, result);
+  return result;
 }

@@ -1,7 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon, type IconName } from "../Icon";
 import type { ItemCategory } from "../../lib/api";
 import { useTripRows } from "../../hooks/useTripRows";
+import { useExpandable } from "../../hooks/useExpandable";
+import { COST_PRICE, placeDetails, type CostLevel, type PlaceDetails } from "../../lib/places";
 import { supabase } from "../../lib/supabase";
 import { formatDay, tripDays, toDayString, type Trip } from "../../lib/trip-context";
 import styles from "./RoteiroViagem.module.css";
@@ -37,6 +39,114 @@ function duration(min: number | null): string | null {
   if (!min) return null;
   const h = Math.floor(min / 60), m = min % 60;
   return h ? `${h}h${m ? String(m).padStart(2, "0") : ""}` : `${m}min`;
+}
+
+// Faixa por pessoa a partir dos mesmos níveis que a IA usa para montar o roteiro
+function priceRange(level: number): string {
+  if (level <= 0) return "Grátis";
+  const c = Math.min(level, 3) as CostLevel;
+  if (c === 3) return `A partir de R$ ${COST_PRICE[2]} por pessoa`;
+  if (c === 1) return `Até R$ ${COST_PRICE[1]} por pessoa`;
+  return `R$ ${COST_PRICE[1]} a ${COST_PRICE[2]} por pessoa`;
+}
+
+interface CardProps {
+  item: ItineraryItem;
+  city: string;
+  first: boolean;
+  last: boolean;
+  days: string[];
+  onMove: (dir: -1 | 1) => void;
+  onChangeDay: (day: string) => void;
+  onRemove: () => void;
+}
+
+function ItemCard({ item, city, first, last, days, onMove, onChangeDay, onRemove }: CardProps) {
+  const { open, toggle, ref } = useExpandable<HTMLLIElement>(`roteiro:${item.id}`);
+  const [details, setDetails] = useState<PlaceDetails | null>(null);
+  const info = CATEGORY_INFO[item.category] ?? CATEGORY_INFO.passeio;
+
+  useEffect(() => {
+    if (!open || details) return;
+    let alive = true;
+    placeDetails(item.title, city, item.image_url).then((d) => { if (alive) setDetails(d); });
+    return () => { alive = false; };
+  }, [open, details, item.title, city, item.image_url]);
+
+  // Espera a animação abrir para rolar só o necessário até o cartão inteiro aparecer
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(() => ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 340);
+    return () => window.clearTimeout(t);
+  }, [open, ref]);
+
+  const photos = details?.photos ?? (item.image_url ? [item.image_url] : []);
+
+  return (
+    <li ref={ref} className={styles.item} data-open={open}>
+      <button type="button" className={styles.itemMain} onClick={toggle} aria-expanded={open}>
+        {item.image_url
+          ? <img className={styles.thumb} src={item.image_url} alt="" loading="lazy" />
+          : <span className={styles.thumb} data-cat={item.category} aria-hidden>{info.emoji}</span>}
+        <span className={styles.itemText}>
+          <span className={styles.itemTags}>
+            <i className={styles.timePill}>{item.start_time ? item.start_time.slice(0, 5) : "--:--"}</i>
+            <b data-cat={item.category}>{info.label}</b>
+            <span>{costLabel(item.cost_level)}</span>
+          </span>
+          <span className={styles.itemTitle}>{item.title}</span>
+          {item.address && <span className={styles.itemMeta}>{item.address}</span>}
+        </span>
+        <span className={styles.chevron} aria-hidden><Icon name="down" size={18} /></span>
+      </button>
+
+      <div className={styles.panel} aria-hidden={!open} inert={!open}>
+        <div className={styles.panelInner}>
+          {!details && <div className={styles.gallery}><span className={styles.photoSkeleton} /><span className={styles.photoSkeleton} /></div>}
+          {details && photos.length > 0 && (
+            <div className={styles.gallery}>
+              {photos.map((src) => <img key={src} className={styles.photo} src={src} alt={item.title} loading="lazy" />)}
+            </div>
+          )}
+
+          {item.notes && <p className={styles.desc}>{item.notes}</p>}
+          {details?.summary && <p className={styles.about}><b>Sobre o lugar</b>{details.summary}</p>}
+
+          <dl className={styles.facts}>
+            <div><dt>💰 Valor</dt><dd>{priceRange(item.cost_level)}</dd></div>
+            {duration(item.duration_min) && <div><dt>⏱️ Tempo</dt><dd>{duration(item.duration_min)}</dd></div>}
+            {item.start_time && <div><dt>🕒 Horário</dt><dd>{item.start_time.slice(0, 5)}</dd></div>}
+          </dl>
+
+          {item.lat !== null && item.lng !== null && (
+            <a className={styles.mapBtn} target="_blank" rel="noopener noreferrer"
+              href={`https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lng}`}>
+              <Icon name="pin" size={16} /> Ver no mapa
+            </a>
+          )}
+
+          <div className={styles.itemActions}>
+            <button className={styles.iconBtn} onClick={() => onMove(-1)} disabled={first} aria-label="Subir">
+              <Icon name="up" size={16} />
+            </button>
+            <button className={styles.iconBtn} onClick={() => onMove(1)} disabled={last} aria-label="Descer">
+              <Icon name="down" size={16} />
+            </button>
+            <select className={styles.daySelect} value={item.day} onChange={e => onChangeDay(e.target.value)} aria-label="Mover para outro dia">
+              {days.map((d, i) => <option key={d} value={d}>Dia {i + 1}</option>)}
+            </select>
+            <button className={styles.iconBtn} onClick={onRemove} aria-label="Remover">
+              <Icon name="trash" size={16} />
+            </button>
+          </div>
+
+          {details && (photos.length > 0 || details.summary) && (
+            <p className={styles.credit}>Fotos e resumo: Wikimedia Commons e Wikipédia</p>
+          )}
+        </div>
+      </div>
+    </li>
+  );
 }
 
 interface Place {
@@ -175,44 +285,17 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
 
       <ol className={styles.list}>
         {items.map((item, idx) => (
-          <li key={item.id} className={styles.item}>
-            <div className={styles.itemMain}>
-              <span className={styles.time}>{item.start_time ? item.start_time.slice(0, 5) : "--:--"}</span>
-              {item.image_url
-                ? <img className={styles.thumb} src={item.image_url} alt="" loading="lazy" />
-                : <span className={styles.thumb} data-cat={item.category} aria-hidden>{CATEGORY_INFO[item.category]?.emoji ?? "📍"}</span>}
-              <div className={styles.itemText}>
-                <span className={styles.itemTags}>
-                  <b data-cat={item.category}>{CATEGORY_INFO[item.category]?.emoji} {CATEGORY_INFO[item.category]?.label ?? "Passeio"}</b>
-                  <span>{costLabel(item.cost_level)}</span>
-                  {duration(item.duration_min) && <span>{duration(item.duration_min)}</span>}
-                </span>
-                <span className={styles.itemTitle}>{item.title}</span>
-                {item.address && <span className={styles.itemMeta}>{item.address}</span>}
-                {item.notes && <span className={styles.itemNotes}>{item.notes}</span>}
-              </div>
-            </div>
-            <div className={styles.itemActions}>
-              {item.lat !== null && item.lng !== null && (
-                <a className={styles.iconBtn} aria-label="Abrir no mapa" target="_blank" rel="noopener noreferrer"
-                  href={`https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lng}`}>
-                  <Icon name="pin" size={16} />
-                </a>
-              )}
-              <button className={styles.iconBtn} onClick={() => move(item, -1)} disabled={idx === 0} aria-label="Subir">
-                <Icon name="up" size={16} />
-              </button>
-              <button className={styles.iconBtn} onClick={() => move(item, 1)} disabled={idx === items.length - 1} aria-label="Descer">
-                <Icon name="down" size={16} />
-              </button>
-              <select className={styles.daySelect} value={item.day} onChange={e => changeDay(item, e.target.value)} aria-label="Mover para outro dia">
-                {days.map((d, i) => <option key={d} value={d}>Dia {i + 1}</option>)}
-              </select>
-              <button className={styles.iconBtn} onClick={() => remove(item)} aria-label="Remover">
-                <Icon name="trash" size={16} />
-              </button>
-            </div>
-          </li>
+          <ItemCard
+            key={item.id}
+            item={item}
+            city={trip.destination}
+            first={idx === 0}
+            last={idx === items.length - 1}
+            days={days}
+            onMove={(dir) => move(item, dir)}
+            onChangeDay={(d) => changeDay(item, d)}
+            onRemove={() => remove(item)}
+          />
         ))}
       </ol>
 

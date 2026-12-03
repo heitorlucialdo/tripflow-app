@@ -1,0 +1,98 @@
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.row {
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.row[data-active="true"] { border-color: var(--sky); }
+.row[data-open="true"] { border-color: var(--danger, #e5484d); }
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.45rem 0.35rem 0.35rem;
+}
+
+.pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0.5rem 0.4rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.name {
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta { font-size: 0.78rem; color: var(--ink-3); }
+
+.trash {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.trash:hover, .row[data-open="true"] .trash { background: #FFE5E5; color: #C2232A; border-color: transparent; }
+:global([data-theme="dark"]) .trash:hover,
+:global([data-theme="dark"]) .row[data-open="true"] .trash { background: rgba(255, 90, 90, 0.16); color: #FF9C9C; }
+
+/* Mesmo efeito de descer dos cartões do roteiro */
+.confirm {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 300ms var(--ease), opacity 220ms var(--ease);
+}
+.row[data-open="true"] .confirm { grid-template-rows: 1fr; opacity: 1; }
+.confirmInner { min-height: 0; overflow: hidden; padding: 0 0.8rem; }
+.row[data-open="true"] .confirmInner { padding-bottom: 0.8rem; }
+
+.warn { margin: 0.2rem 0 0.75rem; font-size: 0.88rem; line-height: 1.45; color: var(--ink-2); }
+.warn b { color: var(--ink); }
+
+.buttons { display: flex; gap: 0.5rem; }
+.cancel, .danger {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cancel { background: var(--surface-1); color: var(--ink); border: 1px solid var(--line-strong); }
+.danger { background: #D92D35; color: #fff; border: 0; }
+.cancel:disabled, .danger:disabled { opacity: 0.5; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm { transition: none; }
+}

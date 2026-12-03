@@ -17,7 +17,7 @@ interface Props {
 }
 
 export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenComoVai, onOpenVotacao, onOpenFotos, onOpenViagens, onOpenPassagens }: Props) {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const { activeTrip } = useTrip();
 
   const avatar   = user?.user_metadata?.avatar_url as string | undefined;
@@ -128,6 +128,16 @@ export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenCo
         </nav>
 
         <div className={styles.divider} />
+
+        {/* Os dois saem da sessão; "trocar" deixa claro que dá para entrar com outra conta (o Google pergunta qual) */}
+        <div className={styles.account}>
+          <button className={styles.accountBtn} onClick={() => { onClose(); signOut(); }}>
+            <Icon name="users" size={18} /> Trocar de conta
+          </button>
+          <button className={`${styles.accountBtn} ${styles.logout}`} onClick={() => { onClose(); signOut(); }}>
+            <Icon name="close" size={18} /> Sair
+          </button>
+        </div>
 
         <div className={styles.version}>TripFlow</div>
       </aside>

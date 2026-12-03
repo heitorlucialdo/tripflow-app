@@ -22,9 +22,10 @@
 }
 
 .tabActive {
-  background: var(--surface, #0f1730);
-  color: var(--ink);
-  box-shadow: 0 1px 0 var(--line-strong);
+  background: var(--surface-1);
+  color: var(--sky);
+  font-weight: 800;
+  box-shadow: 0 1px 3px rgba(11, 21, 48, 0.12), 0 0 0 1px var(--line);
 }
 
 .chat {

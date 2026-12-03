@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useOpenPanel } from "../hooks/useExpandable";
 import { useAuth } from "../hooks/useAuth";
 import { useTrip } from "../hooks/useTrip";
 import { useTripRows } from "../hooks/useTripRows";
@@ -76,7 +77,8 @@ function GastosView({ people, gastos, acertos = [], me = null, pixDescription, o
   const [data, setData]             = useState(toDayString(new Date()));
   const [saving, setSaving]         = useState(false);
   const [error, setError]           = useState<string | null>(null);
-  const [pixOpen, setPixOpen]       = useState<string | null>(null);
+  const [openPanel, setPixOpen]     = useOpenPanel();
+  const pixOpen = openPanel?.startsWith("pix:") ? openPanel.slice(4) : null;
   const [copied, setCopied]         = useState<string | null>(null);
 
   const nome = (id: string) => people.find(p => p.id === id)?.label ?? "Ex-membro";
@@ -283,7 +285,7 @@ function GastosView({ people, gastos, acertos = [], me = null, pixDescription, o
                     {souDevedor && !pendente && (
                       <div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap" }}>
                         {pix
-                          ? <button className="gastos-tab active" style={{ flex: 1 }} onClick={() => setPixOpen(pixOpen === key ? null : key)}>
+                          ? <button className="gastos-tab active" style={{ flex: 1 }} onClick={() => setPixOpen(pixOpen === key ? null : `pix:${key}`)}>
                               Pagar com Pix
                             </button>
                           : <span className="divisao-hint" style={{ flex: 1 }}>{nome(t.para)} ainda não cadastrou chave Pix no perfil.</span>}

@@ -315,3 +315,121 @@
 :global([data-theme="dark"]) .itemTags b[data-cat="restaurante"] { background: rgba(255, 140, 90, 0.16); color: #FFAE85; }
 :global([data-theme="dark"]) .itemTags b[data-cat="cafe"] { background: rgba(220, 170, 120, 0.16); color: #E6BD92; }
 :global([data-theme="dark"]) .itemTags b[data-cat="bar"], :global([data-theme="dark"]) .itemTags b[data-cat="balada"] { background: rgba(200, 130, 255, 0.16); color: #D9A6FF; }
+
+/* ── Cartão que desce com fotos, valor e descrição ── */
+.item { gap: 0; padding: 0; overflow: hidden; transition: box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
+.item[data-open="true"] { border-color: var(--sky); box-shadow: 0 10px 30px -12px rgba(20, 70, 199, 0.35); }
+
+.itemMain {
+  width: 100%;
+  padding: 0.85rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  align-items: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.itemMain:focus-visible { outline: 2px solid var(--sky); outline-offset: -2px; border-radius: inherit; }
+.itemText { flex: 1; }
+.itemMeta { -webkit-line-clamp: 1; }
+
+.chevron {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink-3);
+  transition: transform 320ms var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.item[data-open="true"] .chevron { transform: rotate(180deg); background: var(--sky-soft); color: var(--sky); }
+
+/* 0fr → 1fr anima a altura real do conteúdo sem precisar medir */
+.panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 320ms var(--ease), opacity 240ms var(--ease);
+}
+.item[data-open="true"] .panel { grid-template-rows: 1fr; opacity: 1; }
+.panelInner {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 0 0.85rem;
+  transform: translateY(-8px);
+  transition: transform 320ms var(--ease), padding 320ms var(--ease);
+}
+.item[data-open="true"] .panelInner { transform: none; padding-bottom: 0.85rem; }
+
+.gallery {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin: 0 -0.85rem;
+  padding: 0 0.85rem 2px;
+  scrollbar-width: none;
+}
+.gallery::-webkit-scrollbar { display: none; }
+.photo, .photoSkeleton {
+  flex: 0 0 82%;
+  height: 190px;
+  border-radius: 16px;
+  object-fit: cover;
+  scroll-snap-align: center;
+  background: var(--surface-2);
+}
+.photo:only-child { flex-basis: 100%; }
+.photoSkeleton { background: linear-gradient(100deg, var(--surface-2) 30%, var(--sky-soft) 50%, var(--surface-2) 70%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.desc { margin: 0; font-size: 0.92rem; line-height: 1.5; color: var(--ink); }
+.about { margin: 0; font-size: 0.85rem; line-height: 1.5; color: var(--ink-2); display: flex; flex-direction: column; gap: 0.2rem; }
+.about b { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); }
+
+.facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.5rem; }
+.facts div { background: var(--surface-2); border-radius: 14px; padding: 0.6rem 0.75rem; }
+.facts dt { font-size: 0.72rem; color: var(--ink-3); font-weight: 700; }
+.facts dd { margin: 0.15rem 0 0; font-weight: 800; font-size: 0.9rem; color: var(--ink); }
+
+.mapBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 46px;
+  border-radius: var(--radius-md);
+  background: var(--sky-soft);
+  color: var(--sky-deep);
+  font-weight: 800;
+  text-decoration: none;
+}
+:global([data-theme="dark"]) .mapBtn { color: var(--sky); }
+
+.itemActions { justify-content: flex-start; padding-top: 0.2rem; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+.item .credit { text-align: left; }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel, .panelInner, .chevron { transition: none; }
+}
+
+.itemMain .thumb { width: 54px; height: 54px; font-size: 1.5rem; }
+.itemMain { gap: 0.75rem; }
+.itemTags .timePill {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  color: var(--sky);
+  background: var(--sky-soft);
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+}
+.itemMain .itemTitle { font-size: 1rem; line-height: 1.25; }
