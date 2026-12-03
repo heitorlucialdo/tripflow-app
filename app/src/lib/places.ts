@@ -69,7 +69,8 @@ function fromPhoton(f: PhotonFeature): GeoResult {
 }
 
 async function photon(path: string, params: Record<string, string>): Promise<PhotonFeature[]> {
-  const res = await fetch(`https://photon.komoot.io/${path}?` + new URLSearchParams({ lang: "default", ...params }).toString());
+  const res = await fetch(`https://photon.komoot.io/${path}?` + new URLSearchParams({ lang: "default", ...params }).toString(),
+    { signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error("Falha ao buscar endereço");
   return ((await res.json()) as { features: PhotonFeature[] }).features;
 }
@@ -217,6 +218,96 @@ const POI_PHRASES = [
   "attraction", "museum", "aquarium", "zoo", "theme park", "park", "viewpoint", "beach", "gallery",
 ];
 
+function bbox(lat: number, lng: number, radiusKm: number) {
+  const dLat = radiusKm / 111;
+  const dLng = radiusKm / (111 * Math.cos((lat * Math.PI) / 180));
+  return { south: lat - dLat, west: lng - dLng, north: lat + dLat, east: lng + dLng };
+}
+
+// Reserva 1: Overpass busca por categoria numa consulta só; é lento (até ~30 s), mas traz tudo
+interface OverpassElement extends OsmElement { center?: { lat: number; lon: number } }
+
+async function overpassPois(lat: number, lng: number, radiusKm: number): Promise<OsmElement[] | null> {
+  const { south, west, north, east } = bbox(lat, lng, radiusKm);
+  const area = `(${south},${west},${north},${east})`;
+  const query = `[out:json][timeout:40];(
+    nwr["amenity"~"^(restaurant|fast_food|bar|pub|nightclub|cafe|ice_cream)$"]["name"]${area};
+    nwr["tourism"~"^(attraction|museum|aquarium|zoo|theme_park|viewpoint|gallery)$"]["name"]${area};
+    nwr["natural"="beach"]["name"]${area};
+    nwr["leisure"~"^(park|water_park)$"]["name"]${area};
+  );out center tags 500;`;
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), 45000);
+  try {
+    const res = await fetch("https://overpass-api.de/api/interpreter", {
+      method: "POST", body: new URLSearchParams({ data: query }), signal: ctrl.signal,
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { elements?: OverpassElement[] };
+    return (data.elements ?? [])
+      .map((e) => ({ type: e.type, id: e.id, lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon, tags: e.tags }))
+      .filter((e) => e.lat !== undefined && e.lon !== undefined);
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+// Reserva 2: Photon só acha pelo nome, então procura palavras que costumam estar no nome do lugar
+const PHOTON_SEARCHES: [string, string][] = [
+  ["restaurante", "amenity:restaurant"], ["pizzaria", "amenity:restaurant"], ["churrascaria", "amenity:restaurant"],
+  ["bar", "amenity:bar"], ["choperia", "amenity:bar"], ["pub", "amenity:pub"],
+  ["café", "amenity:cafe"], ["sorveteria", "amenity:ice_cream"],
+  ["praia", "natural:beach"], ["parque", "leisure:park"], ["museu", "tourism:museum"], ["mirante", "tourism:viewpoint"],
+];
+
+interface PhotonPoi {
+  properties: { osm_type: string; osm_id: number; osm_key: string; osm_value: string; name?: string; street?: string; housenumber?: string; district?: string };
+  geometry: { coordinates: [number, number] };
+}
+
+async function photonPois(lat: number, lng: number, radiusKm: number): Promise<OsmElement[]> {
+  const { south, west, north, east } = bbox(lat, lng, radiusKm);
+  // Uma por vez: disparar todas juntas fez o Photon parar de responder durante os testes
+  const found: PhotonPoi[] = [];
+  for (const [q, tag] of PHOTON_SEARCHES) {
+    try {
+      const res = await fetch("https://photon.komoot.io/api/?" + new URLSearchParams({
+        q, osm_tag: tag, bbox: [west, south, east, north].join(","), limit: "40", lang: "default",
+      }).toString(), { signal: AbortSignal.timeout(8000) });
+      if (res.ok) found.push(...((await res.json()) as { features: PhotonPoi[] }).features);
+    } catch {
+      // Fora do ar ou lento: para aqui e fica com o que já veio
+      break;
+    }
+  }
+  return found.filter((f) => f.properties.name).map((f) => {
+    const p = f.properties;
+    return {
+      type: p.osm_type, id: p.osm_id, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0],
+      tags: {
+        name: p.name ?? "",
+        [p.osm_key]: p.osm_value,
+        ...(p.street ? { "addr:street": p.street } : {}),
+        ...(p.housenumber ? { "addr:housenumber": p.housenumber } : {}),
+        ...(p.district ? { "addr:suburb": p.district } : {}),
+      },
+    };
+  });
+}
+
+async function placesAround(lat: number, lng: number, radiusKm: number, onProgress?: (done: number, total: number) => void): Promise<OsmElement[]> {
+  const fromNominatim = await nominatimPois(lat, lng, radiusKm, onProgress);
+  if (fromNominatim) return fromNominatim;
+  onProgress?.(1, 3);
+  const fromOverpass = await overpassPois(lat, lng, radiusKm);
+  onProgress?.(2, 3);
+  const result = fromOverpass && fromOverpass.length ? fromOverpass : await photonPois(lat, lng, radiusKm);
+  onProgress?.(3, 3);
+  return result;
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function nominatimPois(
@@ -224,10 +315,9 @@ async function nominatimPois(
   lng: number,
   radiusKm: number,
   onProgress?: (done: number, total: number) => void,
-): Promise<OsmElement[]> {
-  const dLat = radiusKm / 111;
-  const dLng = radiusKm / (111 * Math.cos((lat * Math.PI) / 180));
-  const viewbox = [lng - dLng, lat + dLat, lng + dLng, lat - dLat].join(",");
+): Promise<OsmElement[] | null> {
+  const { south, west, north, east } = bbox(lat, lng, radiusKm);
+  const viewbox = [west, north, east, south].join(",");
   const out: OsmElement[] = [];
 
   for (let i = 0; i < POI_PHRASES.length; i++) {
@@ -244,9 +334,19 @@ async function nominatimPois(
       "accept-language": "pt-BR",
       q: `[${POI_PHRASES[i]}]`,
     });
+    let res: Response;
     try {
-      const res = await fetch("https://nominatim.openstreetmap.org/search?" + params.toString());
-      if (!res.ok) continue;
+      res = await fetch("https://nominatim.openstreetmap.org/search?" + params.toString());
+    } catch {
+      if (i === 0) return null;
+      continue;
+    }
+    // Recusa logo na primeira (limite de uso ou bloqueio): não adianta esperar as outras 14
+    if (!res.ok) {
+      if (i === 0) return null;
+      continue;
+    }
+    try {
       for (const p of (await res.json()) as NominatimPoi[]) {
         if (!p.name) continue;
         const a = p.address ?? {};
@@ -361,7 +461,7 @@ export async function fetchAttractions(
 ): Promise<Attraction[]> {
   const [wikiBatches, osmPois] = await Promise.all([
     Promise.all([lodging, cityCenter].map((c) => wikiGeosearch(c.lat, c.lng).catch(() => [] as WikiPage[]))),
-    nominatimPois(lodging.lat, lodging.lng, 9, onProgress),
+    placesAround(lodging.lat, lodging.lng, 9, onProgress),
   ]);
   const osmBatches = [osmPois];
 
