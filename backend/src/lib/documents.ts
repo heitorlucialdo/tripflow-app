@@ -1,5 +1,4 @@
 import mammoth from "mammoth";
-import { PDFParse } from "pdf-parse";
 
 // Roteiro que o grupo já montou (Word ou PDF) vira texto para a IA seguir
 export const DOC_MAX_BYTES = 2.5 * 1024 * 1024;
@@ -10,6 +9,16 @@ const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 
 export class DocumentError extends Error {}
 
+// Carregado só quando chega um PDF: se a biblioteca falhar, o resto do servidor continua no ar.
+// O módulo "worker" vem antes porque é ele que leva o canvas e o worker para o pacote da Vercel.
+async function pdfText(data: Buffer): Promise<string> {
+  const { CanvasFactory, getData } = await import("pdf-parse/worker");
+  const { PDFParse } = await import("pdf-parse");
+  PDFParse.setWorker(getData());
+  const parser = new PDFParse({ data, CanvasFactory });
+  try { return (await parser.getText()).text; } finally { await parser.destroy(); }
+}
+
 export async function documentText(dataUrl: string): Promise<string> {
   const match = dataUrl.match(/^data:([^;]*);base64,(.+)$/);
   if (!match) throw new DocumentError("Arquivo inválido.");
@@ -19,8 +28,7 @@ export async function documentText(dataUrl: string): Promise<string> {
 
   let text: string;
   if (mime === PDF || buffer.subarray(0, 4).toString() === "%PDF") {
-    const parser = new PDFParse({ data: buffer });
-    try { text = (await parser.getText()).text; } finally { await parser.destroy(); }
+    text = await pdfText(buffer);
   } else if (mime === DOCX || buffer.subarray(0, 2).toString() === "PK") {
     text = (await mammoth.extractRawText({ buffer })).value;
   } else {
