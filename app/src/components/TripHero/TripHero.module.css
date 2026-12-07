@@ -1,82 +1,27 @@
-.stage {
-  position: relative;
-  height: min(60vh, 540px);
-  min-height: 380px;
-  overflow: hidden;
-  background: var(--night);
-}
-
-.stage > div:first-child { height: 100%; }
-
-.globeFallback {
-  height: 100%;
-  background: radial-gradient(circle at 50% 60%, var(--sky-soft), transparent 60%), var(--night);
-}
-
-.overlay {
-  position: absolute;
-  inset: 0;
-  padding: calc(76px + env(safe-area-inset-top)) var(--space-4) 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-  pointer-events: none;
-  background: linear-gradient(to bottom, var(--night) 0%, transparent 32%, transparent 70%, var(--night) 100%);
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-1);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-sm);
-  font: 700 var(--text-xs) var(--font-mono);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-
-.badge i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--amber);
-  box-shadow: 0 0 10px var(--amber);
-  animation: blink 1.8s ease-in-out infinite;
-}
-
-@keyframes blink { 50% { opacity: 0.4; } }
-
-.brand {
-  margin: 0;
-  font-family: var(--font-display);
-  font-stretch: 125%;
-  font-weight: 800;
-  font-size: clamp(2.6rem, 12vw, 3.6rem);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-
-.brand em { font-style: normal; color: inherit; }
-
-.tripName { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--ink-2); }
-
 .hero {
   max-width: 640px;
-  margin: -64px auto 0;
-  padding: 0 var(--space-4) var(--space-6);
-  position: relative;
-  z-index: 2;
+  margin: 0 auto;
+  padding: calc(4.75rem + env(safe-area-inset-top)) var(--space-4) var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
+
+.head h1 { margin: 0; font-size: clamp(1.6rem, 7vw, 2.1rem); font-weight: 800; line-height: 1.12; color: var(--ink); overflow-wrap: anywhere; }
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--sky);
+  font: 700 0.95rem var(--font-body);
+  cursor: pointer;
+}
+.back svg { transform: rotate(180deg); }
 
 /* Cartão de embarque: rota em cima, perfuração, canhoto com datas */
 .pass {
@@ -136,7 +81,7 @@
   text-overflow: ellipsis;
 }
 
-.city b { color: var(--sky); font-weight: 700; }
+.place small b { color: var(--sky); font-weight: 700; }
 
 .flight {
   position: relative;
@@ -247,12 +192,3 @@
 .error { font-size: var(--text-sm); color: var(--danger); margin: var(--space-2) 0 0; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-
-.badge i[data-tone="past"] { background: var(--ink-3); box-shadow: none; animation: none; }
-.badge i[data-tone="live"] { background: var(--success); box-shadow: 0 0 10px var(--success); }
-
-/* Título sobre o globo: halo na cor do fundo para ler bem nos dois temas */
-.brand { text-shadow: 0 2px 24px var(--night), 0 0 6px var(--night); }
-:global([data-theme="light"]) .overlay {
-  background: linear-gradient(to bottom, var(--night) 0%, rgba(243, 246, 253, 0.6) 30%, transparent 46%, transparent 70%, var(--night) 100%);
-}

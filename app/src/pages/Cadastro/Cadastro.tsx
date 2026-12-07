@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import { authErrorMessage } from "../../lib/auth-errors";
 import styles from "./Cadastro.module.css";
 
 export function Cadastro() {
   const navigate = useNavigate();
-  const { signUpWithEmail } = useAuth();
+  const { signUpWithEmail, signInWithEmail } = useAuth();
 
   const [name, setName]             = useState("");
   const [email, setEmail]           = useState("");
@@ -14,14 +15,13 @@ export function Cadastro() {
   const [showPass, setShowPass]     = useState(false);
   const [showConf, setShowConf]     = useState(false);
   const [error, setError]           = useState<string | null>(null);
-  const [info, setInfo]             = useState<string | null>(null);
+  const [created, setCreated]       = useState(false);
   const [loading, setLoading]       = useState(false);
   const [fieldError, setFieldError] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setInfo(null);
 
     if (!name.trim() || !email.trim() || !password.trim() || !confirm.trim()) {
       setFieldError(true);
@@ -44,10 +44,23 @@ export function Cadastro() {
     setFieldError(false);
     setLoading(true);
     try {
-      await signUpWithEmail(email, password, name);
-      setInfo("Conta criada! Verifique seu email para confirmar o cadastro.");
+      const result = await signUpWithEmail(email.trim(), password, name.trim());
+      if (result === "exists") setError("Este e-mail já tem conta. Toque em Entrar e use sua senha ou o Google.");
+      else setCreated(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Erro ao criar conta.");
+      setError(authErrorMessage(err, "Não consegui criar a conta agora. Tente de novo."));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleConfirmed() {
+    setError(null);
+    setLoading(true);
+    try {
+      await signInWithEmail(email.trim(), password);
+    } catch (err: unknown) {
+      setError(authErrorMessage(err, "Não consegui entrar agora. Tente de novo."));
     } finally {
       setLoading(false);
     }
@@ -83,6 +96,24 @@ export function Cadastro() {
         </svg>
       </div>
 
+      {created ? (
+        <div className={styles.card}>
+          <section className={styles.created} role="status">
+            <span className={styles.createdIcon} aria-hidden>✉️</span>
+            <h1>Conta criada!</h1>
+            <p>Agora confirme seu e-mail para liberar o acesso. Enviamos um link para:</p>
+            <strong>{email.trim()}</strong>
+            <p>Abra o e-mail e toque no link. Não chegou? Olhe no spam.</p>
+          </section>
+          {error && <p className={styles.error} role="alert">{error}</p>}
+          <button className={styles.submitBtn} type="button" onClick={handleConfirmed} disabled={loading}>
+            {loading ? "Aguarde..." : "Já confirmei, entrar"}
+          </button>
+          <button className={styles.linkBtn} type="button" onClick={() => { setCreated(false); setError(null); }}>
+            Digitei o e-mail errado
+          </button>
+        </div>
+      ) : (
       <div className={styles.card}>
         <h1 className={styles.title}>Crie sua conta</h1>
 
@@ -140,7 +171,6 @@ export function Cadastro() {
           </div>
 
           {error && <p className={styles.error}>{error}</p>}
-          {info  && <p className={styles.info}>{info}</p>}
 
           <button className={styles.submitBtn} type="submit" disabled={loading}>
             {loading ? "Aguarde..." : "Criar conta"}
@@ -159,6 +189,7 @@ export function Cadastro() {
           </button>
         </p>
       </div>
+      )}
     </div>
   );
 }

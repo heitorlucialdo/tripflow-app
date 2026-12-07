@@ -7,6 +7,7 @@ import { useTrip } from "../../hooks/useTrip";
 interface Props {
   open: boolean;
   onClose: () => void;
+  onOpenHome: () => void;
   onOpenPerfil: () => void;
   onOpenGrupo: () => void;
   onOpenComoVai: () => void;
@@ -16,7 +17,7 @@ interface Props {
   onOpenPassagens: () => void;
 }
 
-export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenComoVai, onOpenVotacao, onOpenFotos, onOpenViagens, onOpenPassagens }: Props) {
+export function MenuLateral({ open, onClose, onOpenHome, onOpenPerfil, onOpenGrupo, onOpenComoVai, onOpenVotacao, onOpenFotos, onOpenViagens, onOpenPassagens }: Props) {
   const { user, signOut } = useAuth();
   const { activeTrip } = useTrip();
 
@@ -63,6 +64,15 @@ export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenCo
 
         {/* Itens do menu */}
         <nav className={styles.nav}>
+          <button className={styles.item} onClick={() => handle(onOpenHome)}>
+            <span className={styles.itemIcon}><Icon name="home" size={20} /></span>
+            <div className={styles.itemText}>
+              <span className={styles.itemLabel}>Início</span>
+              <span className={styles.itemDesc}>{activeTrip ? "Resumo da viagem" : "Criar sua viagem"}</span>
+            </div>
+            <Icon name="chevron" size={16} className={styles.chevron} />
+          </button>
+
           <button className={styles.item} onClick={() => handle(onOpenViagens)}>
             <span className={styles.itemIcon}><Icon name="calendar" size={20} /></span>
             <div className={styles.itemText}>
@@ -72,32 +82,38 @@ export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenCo
             <Icon name="chevron" size={16} className={styles.chevron} />
           </button>
 
-          <button className={styles.item} onClick={() => handle(onOpenVotacao)}>
-            <span className={styles.itemIcon}><Icon name="checklist" size={20} /></span>
-            <div className={styles.itemText}>
-              <span className={styles.itemLabel}>Votação</span>
-              <span className={styles.itemDesc}>Quem vai em cada passeio</span>
-            </div>
-            <Icon name="chevron" size={16} className={styles.chevron} />
-          </button>
+          {activeTrip && (
+            <button className={styles.item} onClick={() => handle(onOpenVotacao)}>
+              <span className={styles.itemIcon}><Icon name="checklist" size={20} /></span>
+              <div className={styles.itemText}>
+                <span className={styles.itemLabel}>Votação</span>
+                <span className={styles.itemDesc}>Quem vai em cada passeio</span>
+              </div>
+              <Icon name="chevron" size={16} className={styles.chevron} />
+            </button>
+          )}
 
-          <button className={styles.item} onClick={() => handle(onOpenFotos)}>
-            <span className={styles.itemIcon}><Icon name="camera" size={20} /></span>
-            <div className={styles.itemText}>
-              <span className={styles.itemLabel}>Minhas fotos</span>
-              <span className={styles.itemDesc}>Fotos tiradas na viagem</span>
-            </div>
-            <Icon name="chevron" size={16} className={styles.chevron} />
-          </button>
+          {activeTrip && (
+            <button className={styles.item} onClick={() => handle(onOpenFotos)}>
+              <span className={styles.itemIcon}><Icon name="camera" size={20} /></span>
+              <div className={styles.itemText}>
+                <span className={styles.itemLabel}>Minhas fotos</span>
+                <span className={styles.itemDesc}>Fotos tiradas na viagem</span>
+              </div>
+              <Icon name="chevron" size={16} className={styles.chevron} />
+            </button>
+          )}
 
-          <button className={styles.item} onClick={() => handle(onOpenComoVai)}>
-            <span className={styles.itemIcon}><Icon name="radar" size={20} /></span>
-            <div className={styles.itemText}>
-              <span className={styles.itemLabel}>Como Vai</span>
-              <span className={styles.itemDesc}>Resumo da viagem</span>
-            </div>
-            <Icon name="chevron" size={16} className={styles.chevron} />
-          </button>
+          {activeTrip && (
+            <button className={styles.item} onClick={() => handle(onOpenComoVai)}>
+              <span className={styles.itemIcon}><Icon name="radar" size={20} /></span>
+              <div className={styles.itemText}>
+                <span className={styles.itemLabel}>Como Vai</span>
+                <span className={styles.itemDesc}>Saldo, gastos e orçamento</span>
+              </div>
+              <Icon name="chevron" size={16} className={styles.chevron} />
+            </button>
+          )}
 
           <button className={styles.item} onClick={() => handle(onOpenPassagens)}>
             <span className={styles.itemIcon}><Icon name="plane" size={20} /></span>
@@ -108,14 +124,16 @@ export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenCo
             <Icon name="chevron" size={16} className={styles.chevron} />
           </button>
 
-          <button className={styles.item} onClick={() => handle(onOpenGrupo)}>
-            <span className={styles.itemIcon}><Icon name="users" size={20} /></span>
-            <div className={styles.itemText}>
-              <span className={styles.itemLabel}>Grupo da Viagem</span>
-              <span className={styles.itemDesc}>Membros e convites</span>
-            </div>
-            <Icon name="chevron" size={16} className={styles.chevron} />
-          </button>
+          {activeTrip && (
+            <button className={styles.item} onClick={() => handle(onOpenGrupo)}>
+              <span className={styles.itemIcon}><Icon name="users" size={20} /></span>
+              <div className={styles.itemText}>
+                <span className={styles.itemLabel}>Grupo da Viagem</span>
+                <span className={styles.itemDesc}>Membros e convites</span>
+              </div>
+              <Icon name="chevron" size={16} className={styles.chevron} />
+            </button>
+          )}
 
           <button className={styles.item} onClick={() => handle(onOpenPerfil)}>
             <span className={styles.itemIcon}><Icon name="user" size={20} /></span>

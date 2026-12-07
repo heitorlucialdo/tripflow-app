@@ -5,6 +5,7 @@ import { Gastos } from "./components/Gastos";
 import { BottomNav } from "./components/BottomNav";
 import { MenuLateral } from "./components/MenuLateral/MenuLateral";
 import { InstallPrompt } from "./components/InstallPrompt";
+import { Home } from "./components/Home/Home";
 import { TripHero } from "./components/TripHero/TripHero";
 import { RoteiroViagem } from "./components/RoteiroViagem/RoteiroViagem";
 import { Orcamento } from "./components/Orcamento/Orcamento";
@@ -37,7 +38,7 @@ import { readPendingInvite } from "./lib/trip-context";
 import { BoasVindas } from "./components/BoasVindas/BoasVindas";
 import "./App.css";
 
-const TABS: Tab[] = ["home", "fotos", "gastos", "mapa", "votacao", "orcamento", "passagens"];
+const TABS: Tab[] = ["home", "roteiro", "fotos", "gastos", "mapa", "votacao", "orcamento", "passagens"];
 
 function initialTab(): Tab {
   const param = new URLSearchParams(window.location.search).get("tab");
@@ -114,7 +115,11 @@ export default function App() {
       name={(user.user_metadata?.full_name as string | undefined) ?? null}
       email={user.email ?? ""}
       step={onboarding.step}
-      onSaved={onboarding.refresh}
+      onSaved={async () => {
+        // Acabou de se cadastrar: segue para a primeira viagem, a não ser que já tenha uma ou venha de convite
+        if (onboarding.step === "identity" && !activeTrip && !isInvite && !readPendingInvite()) setShowNova(true);
+        await onboarding.refresh();
+      }}
       onSignOut={signOut}
     />
   );
@@ -140,18 +145,9 @@ export default function App() {
   if (showNova) return (
     <NovaViagem
       onClose={() => setShowNova(false)}
+      canSkip={!activeTrip}
       onDone={() => { setShowNova(false); setTab("home"); window.scrollTo({ top: 0 }); }}
     />
-  );
-
-  // Sem viagem ainda: só o convite para criar a primeira (a home definitiva é o próximo passo)
-  if (!activeTrip) return (
-    <>
-      <ThemeToggle />
-      <BoasVindas name={(user?.user_metadata?.full_name as string | undefined) ?? null} onCreate={openCreateTrip} />
-      {showViagens && <Viagens onCreateNew={openCreateTrip} onClose={() => setShowViagens(false)} />}
-      <InstallPrompt />
-    </>
   );
 
   return (
@@ -171,6 +167,7 @@ export default function App() {
       <MenuLateral
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
+        onOpenHome={() => openTab("home")}
         onOpenPerfil={() => setShowPerfil(true)}
         onOpenGrupo={() => setShowGrupo(true)}
         onOpenComoVai={() => setShowComoVai(true)}
@@ -180,30 +177,52 @@ export default function App() {
         onOpenPassagens={() => { setTab("passagens"); window.scrollTo({ top: 0 }); }}
       />
 
-      {/* HOME — viagem real: cabeçalho + roteiro do grupo */}
-      {tab === "home" && (
-        <>
-          <TripHero
-            trip={activeTrip}
-            onInvite={() => setShowGrupo(true)}
-            onBudget={() => setTab("orcamento")}
-            onChangeItinerary={() => setShowEstilo(true)}
-            onAskAI={() => setShowAjuste(true)}
-          />
-          <RoteiroViagem key={activeTrip.id} trip={activeTrip} onAskAI={() => setShowAjuste(true)} />
-          <footer className="site-footer">TripFlow · {activeTrip.name}</footer>
-        </>
+      {tab === "passagens" && <div className="tab-page"><Passagens key={activeTrip?.id ?? "sem-viagem"} /></div>}
+
+      {!activeTrip && tab !== "passagens" && (
+        <BoasVindas
+          name={(user?.user_metadata?.full_name as string | undefined) ?? null}
+          onCreate={openCreateTrip}
+          onFlights={() => openTab("passagens")}
+        />
       )}
 
-      {/* SEÇÕES */}
-      {tab === "gastos"    && <div className="tab-page"><Gastos /></div>}
-      {tab === "mapa"      && <div className="tab-page"><Mapa key={`mapa-${activeTrip.id}`} /></div>}
-      {tab === "orcamento" && <div className="tab-page"><Orcamento trip={activeTrip} /></div>}
-      {tab === "votacao"   && <Votacao key={activeTrip.id} trip={activeTrip} onOpenRoteiro={() => openTab("home")} />}
-      {tab === "passagens" && <div className="tab-page"><Passagens key={activeTrip.id} /></div>}
-      {tab === "fotos"     && <div className="tab-page"><MinhasFotos key={activeTrip.id} trip={activeTrip} /></div>}
+      {activeTrip && (
+        <>
+          {tab === "home" && (
+            <Home
+              key={activeTrip.id}
+              trip={activeTrip}
+              onInvite={() => setShowGrupo(true)}
+              onRoteiro={() => openTab("roteiro")}
+              onVotar={() => openTab("votacao")}
+              onGastos={() => openTab("gastos")}
+              onMontarRoteiro={() => setShowEstilo(true)}
+            />
+          )}
+          {tab === "roteiro" && (
+            <>
+              <TripHero
+                trip={activeTrip}
+                onBack={() => openTab("home")}
+                onInvite={() => setShowGrupo(true)}
+                onBudget={() => openTab("orcamento")}
+                onChangeItinerary={() => setShowEstilo(true)}
+                onAskAI={() => setShowAjuste(true)}
+              />
+              <RoteiroViagem key={activeTrip.id} trip={activeTrip} onAskAI={() => setShowAjuste(true)} />
+              <footer className="site-footer">TripFlow · {activeTrip.name}</footer>
+            </>
+          )}
+          {tab === "gastos"    && <div className="tab-page"><Gastos /></div>}
+          {tab === "mapa"      && <div className="tab-page"><Mapa key={`mapa-${activeTrip.id}`} /></div>}
+          {tab === "orcamento" && <div className="tab-page"><Orcamento trip={activeTrip} /></div>}
+          {tab === "votacao"   && <Votacao key={activeTrip.id} trip={activeTrip} onOpenRoteiro={() => openTab("roteiro")} />}
+          {tab === "fotos"     && <div className="tab-page"><MinhasFotos key={activeTrip.id} trip={activeTrip} /></div>}
 
-      <BottomNav tab={tab} setTab={handleTab} onAssistant={() => setShowAssistente(true)} />
+          <BottomNav tab={tab} setTab={handleTab} onAssistant={() => setShowAssistente(true)} />
+        </>
+      )}
       <InstallPrompt />
 
       {showPerfil   && <Perfil onClose={() => setShowPerfil(false)} />}
@@ -217,16 +236,16 @@ export default function App() {
       {showComoVai  && (
         <ComoVai
           onClose={() => setShowComoVai(false)}
-          onGo={t => { setTab(t); window.scrollTo({ top: 0 }); }}
+          onGo={t => openTab(t === "home" ? "roteiro" : t)}
           onOpenViagens={() => setShowViagens(true)}
         />
       )}
-      {showEstilo && (
+      {activeTrip && showEstilo && (
         <Sheet title="Mudar roteiro" onClose={() => setShowEstilo(false)}>
           <EstiloRoteiro trip={activeTrip} replacing onDone={() => setShowEstilo(false)} />
         </Sheet>
       )}
-      {showAjuste && <AssistenteRoteiro trip={activeTrip} onClose={() => setShowAjuste(false)} />}
+      {activeTrip && showAjuste && <AssistenteRoteiro trip={activeTrip} onClose={() => setShowAjuste(false)} />}
       {showAssistente && <Assistente onClose={() => setShowAssistente(false)} onOpenViagens={() => setShowViagens(true)} />}
     </>
   );

@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { reverseGeocode, geocode, cityPhoto, type GeoResult } from "../../lib/places";
 import { ConvidarAmigos } from "../../components/ConvidarAmigos/ConvidarAmigos";
 import { loadCandidates } from "../../components/EstiloRoteiro/EstiloRoteiro";
-import { generateItinerary, type PlaceCandidate, type TripDocument } from "../../lib/api";
+import { generateItinerary, searchLodging, type LodgingOption, type PlaceCandidate, type TripDocument } from "../../lib/api";
+import { LugarDetalhe } from "../../components/LugarDetalhe/LugarDetalhe";
+import { hideKeyboard } from "../../lib/keyboard";
 import { AnexoRoteiro } from "../../components/AnexoRoteiro/AnexoRoteiro";
 import { useTrip } from "../../hooks/useTrip";
 import { useAuth } from "../../hooks/useAuth";
@@ -11,6 +13,7 @@ import { VoicePanel } from "../../components/Voz/VoicePanel";
 import { Icon } from "../../components/Icon";
 import { formatDay, toDayString, type Trip, type TripTier } from "../../lib/trip-context";
 import styles from "./NovaViagem.module.css";
+import { locationBlockedMessage } from "../../lib/location-help";
 
 type Step = "destino" | "origem" | "datas" | "hospedagem" | "grupo" | "gostos" | "ritmo" | "estilo" | "gerando" | "pronto" | "amigos";
 // Telas que contam na barra de progresso (gerando, pronto e amigos vêm depois)
@@ -92,6 +95,26 @@ function Counter({ value, min, max, onChange, label }: { value: number; min: num
   );
 }
 
+interface SearchBoxProps {
+  value: string;
+  placeholder: string;
+  busy: boolean;
+  autoFocus?: boolean;
+  onChange: (v: string) => void;
+  onSearch: () => void;
+}
+
+function SearchBox({ value, placeholder, busy, autoFocus, onChange, onSearch }: SearchBoxProps) {
+  return (
+    <form className={styles.search} role="search" onSubmit={e => { e.preventDefault(); onSearch(); }}>
+      <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder}
+        enterKeyHint="search" autoComplete="off" autoFocus={autoFocus} />
+      {value && <button type="button" className={styles.clear} onClick={() => onChange("")} aria-label="Limpar">×</button>}
+      <button type="submit" className={styles.searchBtn} disabled={busy || !value.trim()}>{busy ? "Buscando" : "Buscar"}</button>
+    </form>
+  );
+}
+
 const WEEK = ["D", "S", "T", "Q", "Q", "S", "S"];
 
 function Calendar({ start, end, onPick }: { start: string | null; end: string | null; onPick: (d: string) => void }) {
@@ -148,10 +171,12 @@ function Calendar({ start, end, onPick }: { start: string | null; end: string | 
 
 interface Props {
   onClose?: () => void;
+  // Primeira viagem: oferece entrar no app sem criar agora
+  canSkip?: boolean;
   onDone: () => void;
 }
 
-export function NovaViagem({ onClose, onDone }: Props) {
+export function NovaViagem({ onClose, canSkip = false, onDone }: Props) {
   const { createTrip } = useTrip();
   const { user } = useAuth();
   const firstName = ((user?.user_metadata?.full_name as string | undefined) ?? "").trim().split(" ")[0];
@@ -174,6 +199,7 @@ export function NovaViagem({ onClose, onDone }: Props) {
   const [flexDays, setFlexDays] = useState(5);
 
   const [lodging, setLodging]   = useState<GeoResult | null>(null);
+  const [hotels, setHotels]     = useState<LodgingOption[] | null>(null);
   const [company, setCompany]   = useState<Company>("amigos");
   const [people, setPeople]     = useState(4);
   const [likes, setLikes]       = useState<string[]>([]);
@@ -190,7 +216,9 @@ export function NovaViagem({ onClose, onDone }: Props) {
   const [genError, setGenError]     = useState<string | null>(null);
   const [itemCount, setItemCount]   = useState(0);
   const [photo, setPhoto]           = useState<string | null>(null);
+  const [openPlace, setOpenPlace]   = useState<PlaceCandidate | null>(null);
   const cancelled = useRef(false);
+  const closePlace = useCallback(() => setOpenPlace(null), []);
 
   const qIndex = QUESTIONS.indexOf(step);
   const progress = qIndex >= 0 ? (qIndex + 1) / QUESTIONS.length : 1;
@@ -208,7 +236,7 @@ export function NovaViagem({ onClose, onDone }: Props) {
       },
       err => {
         setLocating(false);
-        setGeoError(err.code === err.PERMISSION_DENIED ? "Sem permissão de localização. Busque sua cidade abaixo." : "Não conseguimos te localizar. Busque abaixo.");
+        setGeoError(err.code === err.PERMISSION_DENIED ? `${locationBlockedMessage()} Ou busque sua cidade abaixo.` : "Não conseguimos te localizar. Busque abaixo.");
       },
       { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 },
     );
@@ -235,7 +263,28 @@ export function NovaViagem({ onClose, onDone }: Props) {
     }
   }
 
+  function changeQuery(v: string) {
+    setQuery(v);
+    if (!v) setResults([]);
+  }
+
+  async function findLodging(q: string) {
+    if (!destination) return;
+    hideKeyboard();
+    setSearching(true); setSearchError(null);
+    try {
+      const found = await searchLodging({ lat: destination.lat, lng: destination.lng, city: destination.name }, q.trim());
+      setHotels(found);
+      if (!found.length) setSearchError(`Nenhuma hospedagem encontrada em ${destination.name}. Tente o nome do hotel ou a rua.`);
+    } catch (err) {
+      setSearchError(err instanceof Error ? err.message : "Não consegui buscar hospedagens agora.");
+    } finally {
+      setSearching(false);
+    }
+  }
+
   function go(next: Step) {
+    setHotels(null);
     setQuery(""); setResults([]); setSearchError(null);
     setStep(next);
     window.scrollTo({ top: 0 });
@@ -297,9 +346,11 @@ export function NovaViagem({ onClose, onDone }: Props) {
         hours_per_day: PACES.find(p => p.id === pace)?.hours ?? 8,
       });
       setTrip(t);
-      const candidates = await loadCandidates(t, () => {});
+      const candidates = await loadCandidates(t, () => {}, {
+        google: true, night: likes.includes("bares") || likes.includes("vida noturna"), cafes: likes.includes("cafés"),
+      });
       if (cancelled.current) return;
-      setPlaces(candidates.filter(c => c.image).slice(0, 12));
+      setPlaces(candidates.filter(c => c.image).sort((a, b) => (b.reviews ?? 0) - (a.reviews ?? 0)).slice(0, 12));
       setGenPhase("ia");
       const count = await generateItinerary(t.id, { tier, notes: aiNotes(), candidates, document: tier === "personalizado" && doc ? doc : undefined });
       if (cancelled.current) return;
@@ -328,11 +379,7 @@ export function NovaViagem({ onClose, onDone }: Props) {
     body = (
       <>
         <h1 className={styles.title}>Para onde<span>{hello}</span></h1>
-        <form className={styles.search} onSubmit={e => { e.preventDefault(); search(query); }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Cidade, praia ou região" enterKeyHint="search" autoFocus />
-          {query && <button type="button" className={styles.clear} onClick={() => { setQuery(""); setResults([]); }} aria-label="Limpar">×</button>}
-        </form>
+        <SearchBox value={query} onChange={changeQuery} onSearch={() => search(query)} busy={searching} placeholder="Cidade, praia ou região" autoFocus />
         {searching && <p className={styles.muted}>Buscando...</p>}
         {searchError && <p className={styles.error}>{searchError}</p>}
         {(results.length > 0 || destination) && (
@@ -342,7 +389,7 @@ export function NovaViagem({ onClose, onDone }: Props) {
           {(results.length ? results : destination ? [destination] : []).map(r => {
             const on = destination?.lat === r.lat && destination?.lng === r.lng;
             return (
-              <button key={`${r.lat},${r.lng}`} type="button" className={styles.option} data-on={on} onClick={() => setDestination(r)}>
+              <button key={`${r.lat},${r.lng}`} type="button" className={styles.option} data-on={on} onClick={() => { if (!on) setLodging(null); setDestination(r); }}>
                 <span className={styles.tile}>🇧🇷</span>
                 <span className={styles.optionText}><strong>{r.name}</strong><small>{region(r) || "Brasil"}</small></span>
                 <CheckMark on={on} />
@@ -359,7 +406,7 @@ export function NovaViagem({ onClose, onDone }: Props) {
     body = (
       <>
         <h1 className={styles.title}>De onde<span>vocês saem?</span></h1>
-        <p className={styles.lead}>É daqui que o aviãozinho sai no globo da viagem.</p>
+        <p className={styles.lead}>Usamos para calcular a distância e buscar passagens.</p>
         {origin && (
           <div className={styles.option} data-on="true">
             <span className={styles.tile}>📍</span>
@@ -371,11 +418,8 @@ export function NovaViagem({ onClose, onDone }: Props) {
           <span className={styles.tile} data-tone="sky">🧭</span>
           <span className={styles.optionText}><strong>{locating ? "Localizando..." : "Usar minha localização"}</strong><small>Só para achar sua cidade</small></span>
         </button>
-        {geoError && <p className={styles.muted}>{geoError}</p>}
-        <form className={styles.search} onSubmit={e => { e.preventDefault(); search(query); }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Ou busque sua cidade" enterKeyHint="search" />
-        </form>
+        {geoError && <p className={styles.muted} role="alert">{geoError}</p>}
+        <SearchBox value={query} onChange={changeQuery} onSearch={() => search(query)} busy={searching} placeholder="Ou busque sua cidade" />
         {searching && <p className={styles.muted}>Buscando...</p>}
         {searchError && <p className={styles.error}>{searchError}</p>}
         <div className={styles.options}>
@@ -420,26 +464,38 @@ export function NovaViagem({ onClose, onDone }: Props) {
   }
 
   if (step === "hospedagem" && destination) {
-    const center: GeoResult = { ...destination, name: `Centro de ${destination.name}` };
-    const suggestions = lodging && lodging.name !== center.name ? [lodging, center] : [center];
     body = (
       <>
         <h1 className={styles.title}>Onde vocês<span>vão ficar?</span></h1>
         <p className={styles.lead}>O roteiro de cada dia começa a partir da hospedagem.</p>
-        <form className={styles.search} onSubmit={e => { e.preventDefault(); search(query, destination.name); }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Hotel, hostel, apê ou endereço" enterKeyHint="search" />
-        </form>
+        <SearchBox value={query} onChange={v => { setQuery(v); if (!v) setHotels(null); }} onSearch={() => findLodging(query)} busy={searching} placeholder="Hotel, pousada, casa ou rua" />
+        {!hotels && !searching && (
+          <button type="button" className={styles.option} data-action onClick={() => findLodging("")}>
+            <span className={styles.tile} data-tone="sky">🛏️</span>
+            <span className={styles.optionText}><strong>Ver hospedagens em {destination.name}</strong><small>Hotéis e pousadas com nota do Google</small></span>
+          </button>
+        )}
         {searching && <p className={styles.muted}>Buscando...</p>}
         {searchError && <p className={styles.error}>{searchError}</p>}
-        <div className={styles.listHead}><span>{results.length ? "Resultados" : `Sugestões em ${destination.name}`}</span></div>
+        {lodging && !hotels && (
+          <div className={styles.option} data-on="true">
+            <span className={styles.tile}>🏨</span>
+            <span className={styles.optionText}><strong>{lodging.name}</strong><small>{region(lodging) || destination.name}</small></span>
+            <CheckMark on />
+          </div>
+        )}
+        {hotels && hotels.length > 0 && <div className={styles.listHead}><span>Hospedagens em {destination.name}</span><span>{hotels.length}</span></div>}
         <div className={styles.options}>
-          {(results.length ? results : suggestions).map(r => {
-            const on = lodging?.lat === r.lat && lodging?.lng === r.lng && lodging?.name === r.name;
+          {(hotels ?? []).map(h => {
+            const on = lodging?.lat === h.lat && lodging?.lng === h.lng && lodging?.name === h.name;
+            const facts = [h.kind, h.rating !== null && `⭐ ${h.rating.toLocaleString("pt-BR")}`, h.price && `${h.price} a diária`].filter(Boolean).join(" · ");
             return (
-              <button key={`${r.name}${r.lat},${r.lng}`} type="button" className={styles.option} data-on={on} onClick={() => { setLodging(r); setResults([]); setQuery(""); }}>
-                <span className={styles.tile}>🏨</span>
-                <span className={styles.optionText}><strong>{r.name}</strong><small>{region(r) || destination.name}</small></span>
+              <button key={`${h.name}${h.lat},${h.lng}`} type="button" className={styles.option} data-on={on}
+                onClick={() => setLodging({ name: h.name, label: h.label, lat: h.lat, lng: h.lng })}>
+                {h.image
+                  ? <img className={styles.tile} src={h.image} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                  : <span className={styles.tile}>{h.kind === "Endereço" ? "📍" : "🏨"}</span>}
+                <span className={styles.optionText}><strong>{h.name}</strong><small>{facts}</small>{h.address && <small>{h.address}</small>}</span>
                 <CheckMark on={on} />
               </button>
             );
@@ -580,18 +636,22 @@ export function NovaViagem({ onClose, onDone }: Props) {
             {genPhase === "erro" && (genError ?? "Não consegui montar o roteiro agora.")}
           </p>
         </div>
-        <div className={styles.genMeta}><span>✓ Suas respostas</span><span>{places.length} lugares com foto</span></div>
+        <div className={styles.genMeta}><span>✓ Suas respostas</span><span>{places.length > 0 ? "Toque para conhecer" : ""}</span></div>
         <ul className={styles.genList}>
           {places.map((p, i) => (
             <li key={p.name} style={{ animationDelay: `${i * 90}ms` }}>
-              {p.image ? <img src={p.image} alt="" loading="lazy" /> : <span className={styles.tile}>{CAT_EMOJI[p.category] ?? "📍"}</span>}
-              <span className={styles.optionText}>
-                <strong>{p.name}</strong>
-                <span className={styles.tags}>
-                  <b data-cat={p.category}>{CAT_EMOJI[p.category] ?? "📍"} {CAT_LABEL[p.category] ?? "Atração"}</b>
-                  <span>{p.cost === 0 ? "Grátis" : "$".repeat(p.cost)}</span>
+              <button type="button" className={styles.genPlace} onClick={() => setOpenPlace(p)}>
+                {p.image ? <img src={p.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className={styles.tile}>{CAT_EMOJI[p.category] ?? "📍"}</span>}
+                <span className={styles.optionText}>
+                  <strong>{p.name}</strong>
+                  <span className={styles.tags}>
+                    <b data-cat={p.category}>{CAT_EMOJI[p.category] ?? "📍"} {CAT_LABEL[p.category] ?? "Atração"}</b>
+                    {p.rating !== undefined && <span>⭐ {p.rating.toLocaleString("pt-BR")}</span>}
+                    <span>{p.cost === 0 ? "Grátis" : "$".repeat(p.cost)}</span>
+                  </span>
                 </span>
-              </span>
+                <Icon name="chevron" size={18} />
+              </button>
             </li>
           ))}
           {genPhase !== "erro" && [0, 1, 2].map(i => <li key={`sk${i}`} className={styles.skeleton}><span /><span><i /><i /></span></li>)}
@@ -675,7 +735,11 @@ export function NovaViagem({ onClose, onDone }: Props) {
         </header>
       )}
       <main className={styles.body} key={step}>{body}</main>
-      <footer className={styles.footer}>{footer}</footer>
+      <footer className={styles.footer}>
+        {footer}
+        {canSkip && qIndex === 0 && <button type="button" className={styles.link} onClick={onClose}>Pular, quero ver o app</button>}
+      </footer>
+      {openPlace && destination && <LugarDetalhe place={openPlace} city={destination.name} onClose={closePlace} />}
     </div>
   );
 }

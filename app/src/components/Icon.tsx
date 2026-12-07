@@ -5,7 +5,7 @@ export type IconName =
   | "sparkle" | "plane" | "users" | "user" | "sun" | "moon"
   | "chevron" | "close" | "download" | "share" | "pin"
   | "fork" | "glass" | "coffee" | "music" | "locate"
-  | "calculator" | "mic" | "plus" | "trash" | "up" | "down" | "link" | "calendar" | "swap" | "logout";
+  | "calculator" | "mic" | "plus" | "trash" | "up" | "down" | "link" | "calendar" | "swap" | "logout" | "home";
 
 const PATHS: Record<IconName, ReactElement> = {
   camera: (
@@ -166,6 +166,12 @@ const PATHS: Record<IconName, ReactElement> = {
     <>
       <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
       <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </>
+  ),
+  home: (
+    <>
+      <path d="m4 11 8-7 8 7" />
+      <path d="M6 9.5V18a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9.5M10 20v-5.5h4V20" />
     </>
   ),
   swap: (

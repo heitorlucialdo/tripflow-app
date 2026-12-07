@@ -1,40 +1,45 @@
+import { lazy, Suspense } from "react";
 import { Icon } from "../Icon";
-import { GlobeRotas } from "../GlobeRotas/GlobeRotas";
 import styles from "./BoasVindas.module.css";
+
+// O globo 3D é pesado: só baixa para quem ainda não tem viagem
+const GlobeRotas = lazy(() => import("../GlobeRotas/GlobeRotas").then(m => ({ default: m.GlobeRotas })));
 
 interface Props {
   name: string | null;
   onCreate: () => void;
+  onFlights: () => void;
 }
 
-// Primeira tela de quem ainda não tem viagem: nada de demo fingindo ser a viagem da pessoa.
-export function BoasVindas({ name, onCreate }: Props) {
+export function BoasVindas({ name, onCreate, onFlights }: Props) {
   const first = name?.trim().split(" ")[0];
 
   return (
-    <section className={styles.wrap}>
-      <span className={styles.badge}>Bem-vindo{first ? `, ${first}` : ""}</span>
-      <h1 className={styles.title}>Sua próxima viagem<br />começa aqui</h1>
-      <div className={styles.globe}><GlobeRotas bleed={170} /></div>
-      <p className={styles.lead}>
-        Crie a viagem, chame o grupo pelo WhatsApp e organizem juntos roteiro, gastos e acertos por Pix.
-      </p>
+    <main className={styles.wrap}>
+      <p className={styles.hello}>Oi{first ? `, ${first}` : ""}</p>
+      <h1 className={styles.title}>Bora viajar, <span>para onde vamos?</span></h1>
 
-      <button className={styles.primary} onClick={onCreate}>
-        <Icon name="plus" size={20} />
-        Criar minha viagem
-      </button>
+      <section className={styles.first}>
+        <div className={styles.globe}><Suspense fallback={null}><GlobeRotas /></Suspense></div>
+        <div className={styles.firstText}>
+          <h2>Sua primeira viagem</h2>
+          <p>Escolha destino e datas. A IA monta o roteiro.</p>
+          <button type="button" className={styles.primary} onClick={onCreate}>
+            <Icon name="plus" size={20} /> Criar minha viagem
+          </button>
+        </div>
+      </section>
 
-      <div className={styles.invite}>
-        <Icon name="link" size={18} />
-        <span>Recebeu um convite? Abra o link que mandaram no grupo para entrar direto na viagem.</span>
+      <div className={styles.card}>
+        <span className={styles.icon}><Icon name="link" size={22} /></span>
+        <span className={styles.text}><strong>Recebeu um convite?</strong><small>Abra o link que mandaram no grupo</small></span>
       </div>
 
-      <ol className={styles.steps}>
-        <li><strong>Crie a viagem</strong><span>destino e datas</span></li>
-        <li><strong>Chame o grupo</strong><span>um link no WhatsApp</span></li>
-        <li><strong>Planejem e dividam</strong><span>roteiro com IA, gastos e Pix</span></li>
-      </ol>
-    </section>
+      <button type="button" className={styles.card} onClick={onFlights}>
+        <span className={styles.icon}><Icon name="plane" size={22} /></span>
+        <span className={styles.text}><strong>Só olhando passagens?</strong><small>Compare preços de voos</small></span>
+        <Icon name="chevron" size={18} />
+      </button>
+    </main>
   );
 }

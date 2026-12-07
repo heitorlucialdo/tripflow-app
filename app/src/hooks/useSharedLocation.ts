@@ -4,6 +4,7 @@ import { useAuth } from "./useAuth";
 import { useTripRows } from "./useTripRows";
 import { LEGAL_VERSION } from "../lib/legal";
 import { importTripKey, encryptCoord, decryptCoord } from "../lib/geo-crypto";
+import { locationBlockedMessage } from "../lib/location-help";
 
 interface LocationRow {
   user_id: string;
@@ -118,7 +119,7 @@ export function useSharedLocation(tripId: string) {
       },
       err => {
         setError(err.code === err.PERMISSION_DENIED
-          ? "Permissão de localização negada. Libere nas configurações do navegador."
+          ? locationBlockedMessage()
           : "Não consegui obter sua localização agora.");
       },
       { enableHighAccuracy: true, maximumAge: 15_000, timeout: 30_000 },

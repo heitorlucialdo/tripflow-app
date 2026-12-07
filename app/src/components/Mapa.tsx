@@ -9,6 +9,8 @@ import { CompartilharLocalizacao } from "./CompartilharLocalizacao/CompartilharL
 import { useSharedLocation } from "../hooks/useSharedLocation";
 import { useDayRoute } from "../hooks/useDayRoute";
 import { formatKm, formatMin } from "../lib/rotas";
+import { locationBlockedMessage } from "../lib/location-help";
+import styles from "./Mapa.module.css";
 
 interface Person {
   id: string;
@@ -17,6 +19,8 @@ interface Person {
   lng: number;
   self: boolean;
 }
+
+interface Point { lat: number; lng: number }
 
 interface Pin {
   name: string;
@@ -100,7 +104,7 @@ function TripMapa({ trip, pins, dayColors }: { trip: Trip; pins: Pin[]; dayColor
   }, [location.others, location.myPosition, members]);
 
   return (
-    <MapaView pins={pins} dayColors={dayColors} people={people} myPosition={location.myPosition}>
+    <MapaView trip={trip} pins={pins} dayColors={dayColors} people={people} myPosition={location.myPosition}>
       <CompartilharLocalizacao
         tripEnd={trip.end_date}
         ready={location.ready}
@@ -117,14 +121,26 @@ function TripMapa({ trip, pins, dayColors }: { trip: Trip; pins: Pin[]; dayColor
   );
 }
 
+const FAR_METERS = 60_000;
+
+// Voar de uma cidade a outra baixa o mapa do caminho inteiro e deixa a tela em branco: longe, troca direto
+function moveTo(map: L.Map, points: Point[], maxZoom: number) {
+  const bounds = L.latLngBounds(points.map(p => [p.lat, p.lng]));
+  const animate = map.distance(map.getCenter(), bounds.getCenter()) < FAR_METERS;
+  map.stop();
+  if (animate) map.flyToBounds(bounds, { padding: [48, 48], maxZoom, duration: 0.8 });
+  else map.fitBounds(bounds, { padding: [48, 48], maxZoom, animate: false });
+}
+
 const LOCATE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
 
-function MapaView({ pins, dayColors, people = [], myPosition = null, children }: {
+function MapaView({ trip, pins, dayColors, people = [], myPosition = null, children }: {
+  trip: Trip;
   pins: Pin[];
   dayColors: Record<string, string>;
   people?: Person[];
   // Posição já conhecida (quem está compartilhando); evita pedir de novo ao GPS.
-  myPosition?: { lat: number; lng: number } | null;
+  myPosition?: Point | null;
   children?: ReactNode;
 }) {
   const mapRef = useRef<HTMLDivElement>(null);
@@ -135,6 +151,15 @@ function MapaView({ pins, dayColors, people = [], myPosition = null, children }:
   const selfLayerRef = useRef<L.LayerGroup | null>(null);
   const myPositionRef = useRef(myPosition);
   const centerRef = useRef<() => void>(() => {});
+  // O mapa abre onde a pessoa está; o destino fica a um toque
+  const [view, setView] = useState<"me" | "trip">("me");
+  const viewRef = useRef(view);
+  useEffect(() => { viewRef.current = view; }, [view]);
+  const { destination_lat: destLat, destination_lng: destLng } = trip;
+  const startRef = useRef<Point | null>(
+    trip.origin_lat !== null && trip.origin_lng !== null ? { lat: trip.origin_lat, lng: trip.origin_lng }
+      : destLat !== null && destLng !== null ? { lat: destLat, lng: destLng } : null,
+  );
   const [activeDay, setActiveDay] = useState<string | null>(null);
   const [locError, setLocError] = useState<string | null>(null);
   // Só com um dia escolhido: todos juntos viram um emaranhado de linhas
@@ -142,20 +167,29 @@ function MapaView({ pins, dayColors, people = [], myPosition = null, children }:
   const calculating = legs.some(l => l === undefined);
 
   // Centraliza na pessoa. Sem compartilhamento ativo, pede a posição uma vez
-  // e só desenha no aparelho dela: nada é enviado ao grupo.
+  // e só desenha no aparelho dela: nada é enviado ao grupo nem ao servidor.
   useEffect(() => {
     myPositionRef.current = myPosition;
     if (myPosition) selfLayerRef.current?.clearLayers();
     centerRef.current = () => {
       const map = instanceRef.current;
       if (!map) return;
-      const fly = (lat: number, lng: number) =>
-        map.flyTo([lat, lng], Math.max(map.getZoom(), 16), { duration: 0.8 });
+      setView("me");
+      viewRef.current = "me";
+      const fly = (lat: number, lng: number) => {
+        // O GPS pode demorar: se a pessoa já foi ver o destino, não puxa o mapa de volta
+        if (instanceRef.current === map && viewRef.current === "me") moveTo(map, [{ lat, lng }], 15);
+      };
+      const fail = (message: string) => {
+        if (instanceRef.current !== map) return;
+        setLocError(message);
+        if (viewRef.current === "me") setView("trip");
+      };
 
       const known = myPositionRef.current;
       if (known) { setLocError(null); fly(known.lat, known.lng); return; }
 
-      if (!("geolocation" in navigator)) { setLocError("Este aparelho não informa localização."); return; }
+      if (!("geolocation" in navigator)) { fail("Este aparelho não informa localização."); return; }
       navigator.geolocation.getCurrentPosition(
         p => {
           const { latitude: lat, longitude: lng } = p.coords;
@@ -167,8 +201,8 @@ function MapaView({ pins, dayColors, people = [], myPosition = null, children }:
           setLocError(null);
           fly(lat, lng);
         },
-        err => setLocError(err.code === err.PERMISSION_DENIED
-          ? "Permissão de localização negada. Libere nas configurações do navegador."
+        err => fail(err.code === err.PERMISSION_DENIED
+          ? locationBlockedMessage()
           : "Não consegui obter sua localização agora."),
         { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 },
       );
@@ -179,8 +213,9 @@ function MapaView({ pins, dayColors, people = [], myPosition = null, children }:
     if (!mapRef.current || instanceRef.current) return;
 
     const map = L.map(mapRef.current, {
-      center: [-22.95, -43.19],
-      zoom: 13,
+      // Sem nenhuma coordenada, mostra o Brasil inteiro
+      center: startRef.current ? [startRef.current.lat, startRef.current.lng] : [-14.2, -52],
+      zoom: startRef.current ? 12 : 4,
       zoomControl: false,
     });
     L.control.zoom({ position: "bottomright" }).addTo(map);
@@ -211,6 +246,8 @@ function MapaView({ pins, dayColors, people = [], myPosition = null, children }:
     peopleLayerRef.current = L.layerGroup().addTo(map);
     selfLayerRef.current = L.layerGroup().addTo(map);
 
+    centerRef.current();
+
     return () => {
       map.remove();
       instanceRef.current = null;
@@ -231,15 +268,21 @@ function MapaView({ pins, dayColors, people = [], myPosition = null, children }:
         .addTo(layer)
         .bindPopup(popupContent(pin.day, pin.name, color));
     });
-
-    if (visible.length > 0) {
-      map.flyToBounds(L.latLngBounds(visible.map((p) => [p.lat, p.lng])), {
-        padding: [48, 48],
-        duration: 0.8,
-        maxZoom: 15,
-      });
-    }
   }, [activeDay, pins, dayColors]);
+
+  // A câmera só vai para a viagem quando a pessoa pede (botão do destino ou um dia)
+  useEffect(() => {
+    const map = instanceRef.current;
+    if (!map || view !== "trip") return;
+    const visible = pins.filter((p) => !activeDay || p.day === activeDay);
+    if (visible.length > 0) moveTo(map, visible, 15);
+    else if (destLat !== null && destLng !== null) moveTo(map, [{ lat: destLat, lng: destLng }], 13);
+  }, [view, activeDay, pins, destLat, destLng]);
+
+  function showDay(day: string | null) {
+    setActiveDay(day);
+    setView("trip");
+  }
 
   useEffect(() => {
     const layer = routeLayerRef.current;
@@ -265,39 +308,42 @@ function MapaView({ pins, dayColors, people = [], myPosition = null, children }:
 
   return (
     <section className="mapa-section">
-      <h2 className="section-title">O roteiro no mapa</h2>
-      <p className="galeria-sub" style={{ textAlign: "center" }}>
-        Toque em um dia para ver o caminho entre os passeios
-      </p>
-
-      <div className="mapa-legend" role="group" aria-label="Filtrar por dia">
-        <button
-          className={`mapa-legend-item ${activeDay === null ? "is-active" : ""}`}
-          onClick={() => setActiveDay(null)}
-        >
-          Todos
-        </button>
-        {Object.entries(dayColors).map(([day, color]) => (
-          <button
-            key={day}
-            className={`mapa-legend-item ${activeDay === day ? "is-active" : ""}`}
-            onClick={() => setActiveDay(activeDay === day ? null : day)}
-            aria-pressed={activeDay === day}
-          >
-            <span className="mapa-legend-dot" style={{ background: color, boxShadow: `0 0 8px ${color}` }} />
-            {day}
-          </button>
-        ))}
+      <h2 className="section-title">O mapa</h2>
+      <div className={styles.places} role="group" aria-label="Para onde olhar no mapa">
+        <button type="button" aria-pressed={view === "me"} onClick={() => centerRef.current()}>📍 Onde estou</button>
+        <button type="button" aria-pressed={view === "trip"} onClick={() => showDay(null)}>✈️ {trip.destination}</button>
       </div>
-
-      {children}
-
+      {locError && <p className="galeria-sub" role="alert" style={{ textAlign: "center" }}>{locError}</p>}
+      {pins.length > 0 && (
+        <div className="mapa-legend" role="group" aria-label="Filtrar por dia">
+          <button
+            className={`mapa-legend-item ${activeDay === null ? "is-active" : ""}`}
+            onClick={() => showDay(null)}
+          >
+            Todos
+          </button>
+          {Object.entries(dayColors).map(([day, color]) => (
+            <button
+              key={day}
+              className={`mapa-legend-item ${activeDay === day ? "is-active" : ""}`}
+              onClick={() => showDay(activeDay === day ? null : day)}
+              aria-pressed={activeDay === day}
+            >
+              <span className="mapa-legend-dot" style={{ background: color, boxShadow: `0 0 8px ${color}` }} />
+              {day}
+            </button>
+          ))}
+        </div>
+      )}
+      <div ref={mapRef} className="mapa-container" />
+      {pins.length > 0 && !activeDay && (
+        <p className="galeria-sub" style={{ textAlign: "center" }}>Toque em um dia para ver o caminho entre os passeios.</p>
+      )}
       {pins.length === 0 && (
         <p className="galeria-sub" style={{ textAlign: "center" }}>
-          Adicione lugares ao roteiro usando a busca para eles aparecerem aqui.
+          Quando o roteiro tiver lugares, eles aparecem aqui no mapa.
         </p>
       )}
-
       {legs.length > 0 && (
         <p className="galeria-sub" role="status" style={{ textAlign: "center" }}>
           {calculating ? "Calculando o caminho do dia..."
@@ -306,8 +352,7 @@ function MapaView({ pins, dayColors, people = [], myPosition = null, children }:
         </p>
       )}
 
-      <div ref={mapRef} className="mapa-container" />
-      {locError && <p className="galeria-sub" role="alert" style={{ textAlign: "center" }}>{locError}</p>}
+      {children}
     </section>
   );
 }

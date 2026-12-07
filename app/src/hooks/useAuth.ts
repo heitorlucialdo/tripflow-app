@@ -33,10 +33,10 @@ export function useAuth() {
     if (error) throw error;
   }
 
-  async function signUpWithEmail(email: string, password: string, name: string) {
+  async function signUpWithEmail(email: string, password: string, name: string): Promise<"created" | "exists"> {
     // O link de confirmação abre em outra aba, sem o sessionStorage: o convite precisa ir na URL
     const invite = readPendingInvite();
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -45,6 +45,8 @@ export function useAuth() {
       },
     });
     if (error) throw error;
+    // E-mail já cadastrado: o Supabase responde como sucesso, mas sem identidades e sem enviar nada
+    return data.user?.identities?.length === 0 ? "exists" : "created";
   }
 
   async function sendOtp(email: string) {

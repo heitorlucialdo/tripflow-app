@@ -26,6 +26,7 @@ const TOOL_LABEL: Record<string, string> = {
 const INTERESTS = ["Praia", "Natureza", "Cultura", "Gastronomia", "Vida noturna", "Compras", "Aventura", "Com crianças"];
 
 const STARTERS = [
+  "Como eu convido meus amigos?",
   "Quanto cada um deve até agora?",
   "O que temos no roteiro de amanhã?",
   "Sugira um restaurante perto do nosso hotel",
@@ -51,10 +52,10 @@ export function Assistente({ onClose, onOpenViagens }: { onClose: () => void; on
 
   if (!activeTrip) {
     return (
-      <Sheet title="Assistente" onClose={onClose}>
+      <Sheet title="Renata" onClose={onClose}>
         <div className={sheet.section}>
           <p className={sheet.hint}>
-            O assistente trabalha com os dados reais do grupo: gastos, saldos e roteiro.
+            A Renata trabalha com os dados reais do grupo: gastos, saldos e roteiro.
             Crie uma viagem ou entre numa pelo convite para usar.
           </p>
           <button className={sheet.primaryBtn} onClick={() => { onClose(); onOpenViagens(); }}>
@@ -66,8 +67,8 @@ export function Assistente({ onClose, onOpenViagens }: { onClose: () => void; on
   }
 
   return (
-    <Sheet title="Assistente" onClose={onClose}>
-      <div className={styles.tabs} role="tablist" aria-label="Modo do assistente">
+    <Sheet title="Renata" onClose={onClose}>
+      <div className={styles.tabs} role="tablist" aria-label="O que fazer com a Renata">
         <button role="tab" aria-selected={mode === "chat"} className={mode === "chat" ? styles.tabActive : styles.tab}
           onClick={() => setMode("chat")}>Conversar</button>
         <button role="tab" aria-selected={mode === "roteiro"} className={mode === "roteiro" ? styles.tabActive : styles.tab}
@@ -184,7 +185,7 @@ function Chat({ trip }: { trip: Trip }) {
         {messages.length === 0 && (
           <div className={styles.empty}>
             <p className={sheet.hint}>
-              Pergunte sobre gastos, roteiro ou o destino. Pode mandar foto de nota, PDF ou Word. Exemplos:
+              Oi! Sou a Renata, a assistente virtual da ZordIA. Tiro dúvidas sobre o app e ajudo com roteiro, gastos e o destino. Pode mandar áudio, foto de nota, PDF ou Word. Por exemplo:
             </p>
             {STARTERS.map(s => (
               <button key={s} className={styles.starter} onClick={() => send(s)}>{s}</button>

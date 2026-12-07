@@ -7,6 +7,7 @@ import { COST_PRICE, geocode, placeDetails, type CostLevel, type GeoResult, type
 import { directionsUrl, formatKm, formatMin, type Leg } from "../../lib/rotas";
 import { useDayRoute } from "../../hooks/useDayRoute";
 import { supabase } from "../../lib/supabase";
+import { hideKeyboard } from "../../lib/keyboard";
 import { formatDay, tripDays, toDayString, type Trip } from "../../lib/trip-context";
 import styles from "./RoteiroViagem.module.css";
 
@@ -115,7 +116,7 @@ function ItemCard({ item, city, first, last, days, onMove, onChangeDay, onRemove
           {details?.summary && <p className={styles.about}><b>Sobre o lugar</b>{details.summary}</p>}
 
           <dl className={styles.facts}>
-            <div><dt>💰 Valor</dt><dd>{priceRange(item.cost_level)}</dd></div>
+            <div><dt>💰 Valor médio</dt><dd>{priceRange(item.cost_level)}</dd></div>
             {duration(item.duration_min) && <div><dt>⏱️ Tempo</dt><dd>{duration(item.duration_min)}</dd></div>}
             {item.start_time && <div><dt>🕒 Horário</dt><dd>{item.start_time.slice(0, 5)}</dd></div>}
           </dl>
@@ -143,7 +144,7 @@ function ItemCard({ item, city, first, last, days, onMove, onChangeDay, onRemove
           </div>
 
           {details && (photos.length > 0 || details.summary) && (
-            <p className={styles.credit}>Fotos e resumo: Wikimedia Commons e Wikipédia</p>
+            <p className={styles.credit}>Fotos e resumo: Google, Wikimedia Commons e Wikipédia</p>
           )}
         </div>
       </div>
@@ -200,6 +201,7 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
 
   async function search() {
     if (!title.trim()) return;
+    hideKeyboard();
     setSearching(true); setError(null);
     try {
       const near = trip.destination_lat !== null && trip.destination_lng !== null
@@ -323,7 +325,8 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
         <form className={styles.form} onSubmit={addItem}>
           <div className={styles.row}>
             <input className={styles.input} value={title} onChange={e => { setTitle(e.target.value); setPlace(null); }}
-              placeholder="Lugar ou atividade" maxLength={120} autoFocus required />
+              placeholder="Lugar ou atividade" maxLength={120} autoFocus required enterKeyHint="search"
+              onKeyDown={e => { if (e.key === "Enter" && !place) { e.preventDefault(); search(); } }} />
             <button type="button" className={styles.secondaryBtn} onClick={search} disabled={!title.trim() || searching}>
               {searching ? "..." : "Buscar"}
             </button>

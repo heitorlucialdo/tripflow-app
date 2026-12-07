@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import { authErrorMessage } from "../../lib/auth-errors";
 import styles from "./Login.module.css";
 
 export function Login() {
@@ -76,7 +77,7 @@ export function Login() {
     try {
       await signInWithEmail(email, password);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Email ou senha incorretos.");
+      setError(authErrorMessage(err, "Não consegui entrar agora. Tente de novo."));
     } finally {
       setLoading(false);
     }

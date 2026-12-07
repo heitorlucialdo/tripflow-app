@@ -1,6 +1,6 @@
 import { Icon, type IconName } from "./Icon";
 
-export type Tab = "home" | "fotos" | "gastos" | "mapa" | "passagens" | "grupo" | "votacao" | "orcamento";
+export type Tab = "home" | "roteiro" | "fotos" | "gastos" | "mapa" | "passagens" | "grupo" | "votacao" | "orcamento";
 
 type Item = { id: Tab; icon: IconName; label: string };
 
@@ -51,7 +51,7 @@ export function BottomNav({ tab, setTab, onAssistant }: Props) {
       <div className="bnav-pill">
         {left.map(renderItem)}
 
-        <button className="bnav-center" aria-label="Abrir assistente" onClick={onAssistant}>
+        <button className="bnav-center" aria-label="Falar com a Renata" onClick={onAssistant}>
           <span className="bnav-center-ring" />
           <Icon name="sparkle" size={24} strokeWidth={1.6} />
         </button>

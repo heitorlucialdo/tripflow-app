@@ -4,7 +4,7 @@
   min-height: 100dvh;
   max-width: 520px;
   margin: 0 auto;
-  padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 0;
+  padding: calc(1rem + env(safe-area-inset-top)) 1.25rem var(--teclado, 0px);
   display: flex;
   flex-direction: column;
   background: var(--night);
@@ -12,6 +12,10 @@
 }
 
 :global([data-theme="light"]) .screen { background: #fff; }
+
+/* Quando a barra do navegador recolhe, o fundo da página aparece embaixo: fica da mesma cor da tela */
+:global(html[data-theme="light"]):has(.screen),
+:global(html[data-theme="light"]):has(.screen) :global(body) { background: #fff; }
 
 .top {
   display: flex;
@@ -106,7 +110,7 @@ span.backBtn { background: none; }
   align-items: center;
   gap: 0.75rem;
   min-height: 58px;
-  padding: 0 1rem 0 1.1rem;
+  padding: 0 0.4rem 0 1.1rem;
   border-radius: 20px;
   background: var(--surface-2);
   color: var(--ink-3);
@@ -128,7 +132,22 @@ span.backBtn { background: none; }
 
 .search input::placeholder { color: var(--ink-3); }
 
+.searchBtn {
+  flex-shrink: 0;
+  min-height: 46px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 15px;
+  background: var(--gradient);
+  color: #fff;
+  font: 700 0.95rem var(--font-body);
+  cursor: pointer;
+}
+
+.searchBtn:disabled { background: var(--surface-3); color: var(--ink-3); cursor: default; }
+
 .clear {
+  flex-shrink: 0;
   width: 26px;
   height: 26px;
   border-radius: 50%;
@@ -706,6 +725,24 @@ span.backBtn { background: none; }
   animation: enter 0.45s var(--ease) both;
 }
 
+.genPlace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.genPlace > svg { flex-shrink: 0; color: var(--ink-3); }
+.genPlace:focus-visible { outline: 2px solid var(--sky); outline-offset: 4px; border-radius: 18px; }
+
 .genList img {
   width: 60px;
   height: 60px;
@@ -913,3 +950,5 @@ span.backBtn { background: none; }
 
 .option[data-action] { background: var(--surface-2); }
 .option[data-action] .tile { background: var(--sky-soft); }
+
+img.tile { object-fit: cover; }

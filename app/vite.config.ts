@@ -29,7 +29,7 @@ export default defineConfig({
         ],
         shortcuts: [
           { name: 'Gastos', url: '/?tab=gastos', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
-          { name: 'Lista', url: '/?tab=checklist', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Roteiro', url: '/?tab=roteiro', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
           { name: 'Mapa', url: '/?tab=mapa', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
         ],
       },

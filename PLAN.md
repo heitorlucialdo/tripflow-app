@@ -153,23 +153,29 @@ Cadastro mais completo:
 - [x] Data de nascimento: idade mínima (18 anos, ou definir regra para menores)
 - [ ] Nome de usuário: checar disponibilidade enquanto digita; é o que aparece no grupo e nos convites
 - [x] Banco: CPF e nascimento em `profiles_private`, só o próprio usuário lê
-- [ ] Banco: aplicar `021_nome_de_usuario.sql` (`username` único e função `username_available`); depois incluir no Prisma
+- [x] Banco: `021_nome_de_usuario.sql` aplicada em 07/12/2026 (`username` único e função `username_available`)
+- [ ] Incluir `username` no Prisma
 - [x] Quem entra com Google completa os campos que faltam numa tela depois do login
 - [x] Tela "Meu perfil" para editar (CPF e data de nascimento só leitura depois de salvos, ou com confirmação)
 - [x] LGPD: dizer na tela para que o CPF é usado, link para a política de privacidade, opção de apagar a conta
 - [ ] Mesmo padrão visual do assistente de viagem (uma pergunta por tela, claro e escuro)
 
-## Próximo passo — Home de quem entra no app
+## Home de quem entra no app
 
-Hoje, quem não tem viagem vê só a tela "Sua próxima viagem começa aqui" (BoasVindas) com o botão "Criar minha viagem".
+Layout aprovado pelo Heitor e feito em 07/12/2026: `components/Home` (com viagem) e `components/BoasVindas` (sem viagem). O roteiro completo tem tela própria.
 A viagem demo do Rio (data.ts, public/imgs, Hero, DayBlock, Galeria, Checklist, Ao Vivo) foi apagada em 03/12/2026.
 
-A fazer:
-- [ ] Decidir com o Heitor o conteúdo da home (antes e depois de ter viagem)
-- [ ] Desenhar no padrão das referências em `referencias-ui/` (01 a 13): título em duas cores, cartões suaves, emojis, fotos reais dos lugares, botão fixo embaixo, claro e escuro
-- [ ] Usar foto real do destino (`cityPhoto` em app/src/lib/places.ts) e as fotos dos lugares do roteiro
-- [ ] Possíveis blocos (a validar): viagem atual com capa, contagem de dias, próximo passeio, votações pendentes, gastos do grupo, convite rápido
+- [x] Decidir com o Heitor o conteúdo da home (antes e depois de ter viagem)
+- [x] Desenhar no padrão das referências em `referencias-ui/` (01 a 13): título em duas cores, cartões suaves, emojis, fotos reais dos lugares, botão fixo embaixo, claro e escuro
+- [x] Usar foto real do destino (`cityPhoto` em app/src/lib/places.ts) e as fotos dos lugares do roteiro
+- [x] Blocos: capa do destino, contagem de dias, próximo passeio, votos pendentes, saldo, convite
 - [ ] Rever as telas que eram só da demo e não voltaram: lista "antes de ir", memórias, modo ao vivo
+
+## Por último — Painel de status para os desenvolvedores
+
+Pedido do Heitor em 07/12/2026, para fazer no final do MVP:
+- [ ] Página visual no lugar do texto de `/health`, mostrando em tempo real se cada API e cada funcionalidade do app está funcionando (banco, login, fotos, IA, passagens, mapa, localização)
+- [ ] Só desenvolvedores podem ver: checagem no backend, não só no app
 
 ## Backlog (futuro)
 

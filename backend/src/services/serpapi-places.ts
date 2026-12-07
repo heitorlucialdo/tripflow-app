@@ -4,6 +4,7 @@ import { redis } from "../lib/redis.js";
 const SERPAPI_URL = "https://serpapi.com/search.json";
 const CACHE_SECONDS = 24 * 60 * 60;
 const MAX_PLACES = 6;
+const MAX_NEARBY = 20;
 
 export const placesConfigured = Boolean(process.env.SERPAPI_KEY);
 
@@ -16,6 +17,11 @@ const placeSchema = z.object({
   address:         z.string().optional(),
   operating_hours: z.record(z.string()).optional(),
   gps_coordinates: z.object({ latitude: z.number(), longitude: z.number() }).optional(),
+  types:           z.array(z.string()).optional(),
+  description:     z.string().optional().catch(undefined),
+  thumbnail:       z.string().url().optional().catch(undefined),
+  website:         z.string().url().optional().catch(undefined),
+  phone:           z.string().optional(),
 });
 
 // Busca genérica traz local_results; nome exato de um lugar traz place_results.
@@ -38,14 +44,26 @@ export interface RealPlace {
   hours: Record<string, string> | null;
   lat: number | null;
   lng: number | null;
+  types: string[];
+  description: string | null;
+  image: string | null;
+  website: string | null;
+  phone: string | null;
 }
 
-export async function searchPlaces(query: string): Promise<RealPlace[]> {
+// Centro da busca: sem ele, o Google procura a partir de qualquer lugar do país
+export interface Area { lat: number; lng: number; zoom: number }
+
+export const searchPlaces = (query: string): Promise<RealPlace[]> => search(query, MAX_PLACES);
+export const searchNearby = (query: string, area: Area): Promise<RealPlace[]> => search(query, MAX_NEARBY, area);
+
+async function search(query: string, max: number, area?: Area): Promise<RealPlace[]> {
   const key = process.env.SERPAPI_KEY;
   if (!key) throw new Error("SERPAPI_KEY ausente");
 
   // Divide a cota mensal com a busca de voos; o cache evita pagar duas vezes pela mesma pergunta.
-  const cacheKey = `places:v1:${query.toLowerCase().replace(/\s+/g, " ").trim()}`;
+  const ll = area ? `@${area.lat.toFixed(3)},${area.lng.toFixed(3)},${area.zoom}z` : null;
+  const cacheKey = `places:v2:${max}:${ll ?? "-"}:${query.toLowerCase().replace(/\s+/g, " ").trim()}`;
   const cached = await redis.get(cacheKey);
   if (cached) return JSON.parse(cached) as RealPlace[];
 
@@ -53,6 +71,7 @@ export async function searchPlaces(query: string): Promise<RealPlace[]> {
   url.searchParams.set("engine", "google_maps");
   url.searchParams.set("type", "search");
   url.searchParams.set("q", query);
+  if (ll) url.searchParams.set("ll", ll);
   url.searchParams.set("hl", "pt-br");
   url.searchParams.set("gl", "br");
   url.searchParams.set("api_key", key);
@@ -68,7 +87,7 @@ export async function searchPlaces(query: string): Promise<RealPlace[]> {
     ? [{ ...exact, operating_hours: exact.operating_hours ?? (exact.hours ? Object.assign({}, ...exact.hours) as Record<string, string> : undefined) }]
     : data.local_results ?? [];
 
-  const places = found.slice(0, MAX_PLACES).map(p => ({
+  const places = found.slice(0, max).map(p => ({
     name:    p.title,
     type:    p.type ?? null,
     rating:  p.rating ?? null,
@@ -78,6 +97,11 @@ export async function searchPlaces(query: string): Promise<RealPlace[]> {
     hours:   p.operating_hours ?? null,
     lat:     p.gps_coordinates?.latitude ?? null,
     lng:     p.gps_coordinates?.longitude ?? null,
+    types:   p.types ?? (p.type ? [p.type] : []),
+    description: p.description ?? null,
+    image:   p.thumbnail ?? null,
+    website: p.website ?? null,
+    phone:   p.phone ?? null,
   }));
   await redis.set(cacheKey, JSON.stringify(places), CACHE_SECONDS);
   return places;

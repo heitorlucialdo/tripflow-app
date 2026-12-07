@@ -116,7 +116,7 @@ export async function sendChat(tripId: string, messages: ChatMessage[], onEvent:
   }
   if (!res.ok || !res.body) {
     const err = await res.json().catch(() => ({})) as { error?: string };
-    throw new ApiError(err.error ?? "O assistente não respondeu.", res.status);
+    throw new ApiError(err.error ?? "A Renata não respondeu. Tente de novo.", res.status);
   }
 
   const reader = res.body.getReader();
@@ -205,6 +205,41 @@ export interface PlaceCandidate {
   lng: number;
   address?: string;
   image?: string;
+  description?: string;
+  rating?: number;
+  reviews?: number;
+  price?: string;
+  hours?: Record<string, string>;
+  website?: string;
+  phone?: string;
+}
+
+export interface LodgingOption {
+  name: string;
+  label: string;
+  lat: number;
+  lng: number;
+  kind: string;
+  address: string | null;
+  rating: number | null;
+  price: string | null;
+  image: string | null;
+}
+
+interface SearchArea { lat: number; lng: number; city: string }
+
+const areaParams = (a: SearchArea) => ({ lat: String(a.lat), lng: String(a.lng), city: a.city });
+
+export async function searchLodging(area: SearchArea, q: string): Promise<LodgingOption[]> {
+  const qs = new URLSearchParams({ ...areaParams(area), q });
+  const data = await request<{ data: LodgingOption[] }>(`/places/lodging?${qs}`, {}, "Não consegui buscar hospedagens agora.");
+  return data.data;
+}
+
+export async function placesAround(area: SearchArea, opts: { days: number; night: boolean; cafes: boolean }): Promise<PlaceCandidate[]> {
+  const qs = new URLSearchParams({ ...areaParams(area), days: String(opts.days), night: opts.night ? "1" : "0", cafes: opts.cafes ? "1" : "0" });
+  const data = await request<{ data: PlaceCandidate[] }>(`/places/around?${qs}`, {}, "Não consegui buscar os lugares agora.");
+  return data.data;
 }
 
 export interface ItemDraft {
@@ -263,4 +298,17 @@ export async function applyItineraryOps(tripId: string, ops: ItineraryOp[]): Pro
     { method: "POST", body: JSON.stringify({ trip_id: tripId, ops }) },
     "Não consegui aplicar as mudanças.",
   );
+}
+
+export interface TripEstimate {
+  notice: string;
+  group: { total: number; outings: number; others: number };
+  people: { userId: string; name: string; total: number; outings: number; others: number; skipped: number; categories: Record<string, number> }[];
+  outings: { id: string; day: string; title: string; category: string; perPerson: number; going: string[]; total: number }[];
+  freeOutings: number;
+}
+
+export async function tripEstimate(tripId: string): Promise<TripEstimate> {
+  const data = await request<{ data: TripEstimate }>(`/budget/estimate?trip_id=${tripId}`, {}, "Não consegui calcular a estimativa agora.");
+  return data.data;
 }

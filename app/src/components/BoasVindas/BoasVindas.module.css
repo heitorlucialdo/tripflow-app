@@ -1,129 +1,85 @@
 .wrap {
   min-height: 100dvh;
-  max-width: 520px;
+  max-width: 560px;
   margin: 0 auto;
-  padding: 4.5rem 1.25rem 3rem;
+  padding: calc(5rem + env(safe-area-inset-top)) 1.25rem calc(2rem + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 1.1rem;
-  text-align: center;
+  gap: 0.85rem;
 }
 
-.badge {
-  align-self: center;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 0.35rem 0.8rem;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  color: var(--ink-2);
-}
+.hello { margin: 0; font-size: 1rem; color: var(--ink-2); }
 
 .title {
-  font-family: var(--font-display);
-  font-size: clamp(1.9rem, 7vw, 2.6rem);
-  line-height: 1.1;
-  margin: 0;
+  margin: -0.5rem 0 0.4rem;
+  font-size: clamp(1.9rem, 8.5vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.08;
   color: var(--ink);
 }
 
-.lead {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.5;
-  color: var(--ink-3);
+.title span { display: block; color: var(--ink-3); }
+
+.first {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-sm);
 }
 
+.globe { position: relative; height: clamp(210px, 32vh, 300px); overflow: hidden; background: var(--night); }
+
+.firstText { padding: 1.1rem; }
+.firstText h2 { margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--ink); }
+.firstText p { margin: 0.25rem 0 1rem; color: var(--ink-2); line-height: 1.45; }
+
 .primary {
-  display: inline-flex;
+  width: 100%;
+  min-height: 54px;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 52px;
   border: none;
-  border-radius: 14px;
+  border-radius: 18px;
   background: var(--gradient);
+  box-shadow: var(--cta-shadow);
   color: #fff;
-  font: inherit;
-  font-size: 1.02rem;
-  font-weight: 700;
+  font: 800 1rem var(--font-body);
   cursor: pointer;
 }
 
-.primary:focus-visible,
-.demo:focus-visible {
-  outline: 2px solid var(--accent, var(--sky));
-  outline-offset: 3px;
-}
-
-.invite {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  padding: 0.8rem 0.9rem;
-  border-radius: 14px;
-  background: var(--surface-2);
-  color: var(--ink-2);
-  font-size: 0.88rem;
-  line-height: 1.4;
-  text-align: left;
-}
-
-.invite svg { flex: 0 0 auto; margin-top: 0.1rem; }
-
-.steps {
-  list-style: none;
-  counter-reset: passo;
-  margin: 0.4rem 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  text-align: left;
-}
-
-.steps li {
-  counter-increment: passo;
-  display: grid;
-  grid-template-columns: 2rem 1fr;
-  column-gap: 0.6rem;
-  align-items: baseline;
-}
-
-.steps li::before {
-  content: counter(passo);
-  grid-row: span 2;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
+.card {
   display: flex;
   align-items: center;
-  justify-content: center;
-  border: 1px solid var(--line-strong);
-  font-weight: 700;
-  color: var(--ink-2);
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface-1);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
 }
 
-.steps strong { color: var(--ink); font-size: 0.95rem; }
-.steps span { color: var(--ink-3); font-size: 0.85rem; }
+button.card { cursor: pointer; }
+.card > svg { flex-shrink: 0; color: var(--ink-3); }
 
-/* Campos mais próximos uns dos outros */
-.wrap { gap: 0.6rem; padding-top: 4rem; padding-bottom: 2rem; }
-.lead { margin-bottom: 0.3rem; }
-.invite { margin-top: 0.15rem; }
-.steps { margin-top: 0.2rem; gap: 0.4rem; }
-
-/* Globo entre o título e o resto, na largura toda da tela */
-.globe {
-  height: clamp(300px, 44vh, 420px);
-  margin: -0.25rem -1.25rem -0.5rem;
+.icon {
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--sky-soft);
+  color: var(--sky);
 }
 
-/* O globo fica parado no lugar dele; as rotas passam por trás do título e do texto */
-.wrap { position: relative; overflow-x: clip; }
-.globe { position: relative; z-index: 0; }
-.wrap > :not(.globe) { position: relative; z-index: 1; }
-.title, .lead { text-shadow: 0 0 18px var(--night), 0 0 6px var(--night); }
-.wrap > :not(.globe):not(.title):not(.lead) { pointer-events: auto; }
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.text strong { font-size: 1rem; font-weight: 700; }
+.text small { font-size: 0.86rem; color: var(--ink-2); }
+
+.primary:focus-visible, .card:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }

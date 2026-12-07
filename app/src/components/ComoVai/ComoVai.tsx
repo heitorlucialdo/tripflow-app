@@ -4,6 +4,7 @@ import sheet from "../Sheet/Sheet.module.css";
 import styles from "./ComoVai.module.css";
 import { useTrip } from "../../hooks/useTrip";
 import { useAuth } from "../../hooks/useAuth";
+import { useTripEstimate } from "../../hooks/useTripEstimate";
 import { useTripRows } from "../../hooks/useTripRows";
 import { formatDay, memberLabel, parseDay, toDayString, tripDays, type Trip } from "../../lib/trip-context";
 import { calcularSaldos, brl } from "../../lib/saldos";
@@ -11,7 +12,6 @@ import type { ItineraryItem } from "../RoteiroViagem/RoteiroViagem";
 
 interface ExpenseRow { amount: number | string; paid_by: string; participants: string[] }
 interface SettlementRow { from_user: string; to_user: string; amount: number | string; confirmed_at: string | null }
-interface BudgetRow { amount: number | string; split: "group" | "person"; status: "idea" | "booked" }
 
 type Destino = "gastos" | "home" | "orcamento";
 
@@ -58,7 +58,7 @@ function Resumo({ trip, onClose, onGo }: { trip: Trip; onClose: () => void; onGo
 
   const expenses    = useTripRows<ExpenseRow>("expenses", trip.id);
   const settlements = useTripRows<SettlementRow>("settlements", trip.id);
-  const budget      = useTripRows<BudgetRow>("budget_items", trip.id);
+  const budget      = useTripEstimate(trip.id);
   const itinerary   = useTripRows<ItineraryItem>("itinerary_items", trip.id, [
     { column: "day" }, { column: "position" },
   ]);
@@ -67,7 +67,6 @@ function Resumo({ trip, onClose, onGo }: { trip: Trip; onClose: () => void; onGo
   const failed  = expenses.error || settlements.error || budget.error || itinerary.error;
 
   const resumo = useMemo(() => {
-    const people = Math.max(members.length, 1);
     const total = expenses.rows.reduce((s, e) => s + Number(e.amount), 0);
     const saldo = calcularSaldos(
       members.map(m => m.user_id),
@@ -77,11 +76,11 @@ function Resumo({ trip, onClose, onGo }: { trip: Trip; onClose: () => void; onGo
     const minhaParte = expenses.rows
       .filter(e => e.participants.includes(me))
       .reduce((s, e) => s + Number(e.amount) / e.participants.length, 0);
-    const planejado = budget.rows.reduce((s, b) => s + (b.split === "group" ? Number(b.amount) / people : Number(b.amount)), 0);
+    const planejado = budget.estimate?.people.find(p => p.userId === me)?.total ?? 0;
     const aConfirmar = settlements.rows.filter(s => s.to_user === me && !s.confirmed_at);
     const proximo = itinerary.rows.find(i => i.day >= today);
     return { total, meuSaldo: saldo[me] ?? 0, minhaParte, planejado, aConfirmar, proximo };
-  }, [members, expenses.rows, settlements.rows, budget.rows, itinerary.rows, me, today]);
+  }, [members, expenses.rows, settlements.rows, budget.estimate, itinerary.rows, me, today]);
 
   const nome = (id: string) => {
     const m = [...members, ...formerMembers].find(x => x.user_id === id);
@@ -126,7 +125,7 @@ function Resumo({ trip, onClose, onGo }: { trip: Trip; onClose: () => void; onGo
               </button>
 
               <button className={styles.tile} onClick={() => go("orcamento")}>
-                <span className={styles.tileLabel}>Orçamento por pessoa</span>
+                <span className={styles.tileLabel}>Seu orçamento médio</span>
                 <span className={styles.tileValue}>{resumo.planejado > 0 ? brl(resumo.planejado) : "Sem plano"}</span>
                 <span className={styles.tileHint}>
                   {resumo.planejado > 0

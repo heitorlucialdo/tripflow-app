@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Icon } from "../Icon";
 import { useTrip } from "../../hooks/useTrip";
+import { useAuth } from "../../hooks/useAuth";
+import { useTripEstimate } from "../../hooks/useTripEstimate";
 import { useTripRows } from "../../hooks/useTripRows";
 import { supabase } from "../../lib/supabase";
 import { formatDay, type Trip } from "../../lib/trip-context";
@@ -20,6 +22,8 @@ interface BudgetItem {
 }
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+// Centavos dariam à média uma precisão que ela não tem
+const about = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
 // IDs de afiliado são opcionais; sem eles os links funcionam normalmente,
 // só não geram comissão.
@@ -54,6 +58,7 @@ function searchLinks(trip: Trip, people: number) {
 }
 
 export function Orcamento({ trip }: { trip: Trip }) {
+  const { user } = useAuth();
   const { members } = useTrip();
   const people = Math.max(1, members.length);
   const { rows, loading } = useTripRows<BudgetItem>("budget_items", trip.id, [{ column: "created_at" }]);
@@ -66,12 +71,13 @@ export function Orcamento({ trip }: { trip: Trip }) {
   const [url, setUrl]           = useState("");
   const [error, setError]       = useState<string | null>(null);
 
+  const { estimate, loading: calculating, error: estimateError, reload } = useTripEstimate(trip.id);
+  const mine = estimate?.people.find(p => p.userId === user?.id);
+  const categories = mine ? CATEGORIES.flatMap(c => mine.categories[c] ? [{ c, value: mine.categories[c] }] : []) : [];
+  const outingDays = [...new Set(estimate?.outings.map(o => o.day) ?? [])];
+
   const perPerson = (i: BudgetItem) => i.split === "group" ? Number(i.amount) / people : Number(i.amount);
-  const totalPerPerson  = rows.reduce((s, i) => s + perPerson(i), 0);
   const bookedPerPerson = rows.filter(i => i.status === "booked").reduce((s, i) => s + perPerson(i), 0);
-  const byCategory = CATEGORIES
-    .map(c => ({ c, value: rows.filter(i => i.category === c).reduce((s, i) => s + perPerson(i), 0) }))
-    .filter(x => x.value > 0);
 
   const amountNum = parseFloat(amount.replace(",", "."));
   const urlValid = !url.trim() || /^https?:\/\/\S+$/i.test(url.trim());
@@ -107,32 +113,85 @@ export function Orcamento({ trip }: { trip: Trip }) {
     <section className={styles.section}>
       <h2 className="section-title">Quanto vai custar</h2>
 
-      <div className={styles.hero}>
-        <span className={styles.heroLabel}>Estimativa por pessoa</span>
-        <span className={styles.heroValue}>{brl(totalPerPerson)}</span>
-        <span className={styles.heroMeta}>
-          {people} {people === 1 ? "pessoa" : "pessoas"} · {formatDay(trip.start_date)} a {formatDay(trip.end_date)}
-          {bookedPerPerson > 0 && ` · ${brl(bookedPerPerson)} já reservado`}
-        </span>
-        {totalPerPerson > 0 && (
-          <div className={styles.bar} aria-hidden="true">
-            <span style={{ width: `${Math.min(100, (bookedPerPerson / totalPerPerson) * 100)}%` }} />
+      <div className={styles.hero} aria-busy={calculating}>
+        <div className={styles.totals}>
+          <div>
+            <span className={styles.heroLabel}>Para você</span>
+            <span className={styles.heroValue}>{mine ? about(mine.total) : "..."}</span>
           </div>
-        )}
+          <div>
+            <span className={styles.heroLabel}>Grupo todo</span>
+            <span className={styles.heroValue}>{estimate ? about(estimate.group.total) : "..."}</span>
+          </div>
+        </div>
+        <span className={styles.heroMeta}>
+          Valor médio · {people} {people === 1 ? "pessoa" : "pessoas"} · {formatDay(trip.start_date)} a {formatDay(trip.end_date)}
+          {bookedPerPerson > 0 && ` · ${brl(bookedPerPerson)} por pessoa já reservado`}
+        </span>
       </div>
 
-      {byCategory.length > 0 && (
-        <ul className={styles.cats}>
-          {byCategory.map(({ c, value }) => (
-            <li key={c}><span>{c}</span><strong>{brl(value)}</strong></li>
-          ))}
-        </ul>
+      {estimateError && (
+        <p className={styles.error} role="alert">{estimateError} <button type="button" className={styles.retry} onClick={reload}>Tentar de novo</button></p>
+      )}
+      {estimate && <p className={styles.notice}>⚠️ {estimate.notice}</p>}
+
+      {categories.length > 0 && (
+        <>
+          <h3 className={styles.subTitle}>Sua parte</h3>
+          <ul className={styles.cats}>
+            {categories.map(({ c, value }) => <li key={c}><span>{c}</span><strong>{about(value)}</strong></li>)}
+          </ul>
+        </>
       )}
 
-      <h3 className={styles.subTitle}>Itens</h3>
+      {estimate && estimate.people.length > 1 && (
+        <>
+          <h3 className={styles.subTitle}>Por pessoa</h3>
+          <ul className={styles.cats}>
+            {estimate.people.map(p => (
+              <li key={p.userId}>
+                <span>{p.userId === user?.id ? "Você" : p.name}{p.skipped > 0 && <small> · fora de {p.skipped} {p.skipped === 1 ? "passeio" : "passeios"}</small>}</span>
+                <strong>{about(p.total)}</strong>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {estimate && (
+        <>
+          <h3 className={styles.subTitle}>Passeios e refeições do roteiro</h3>
+          <p className={styles.empty}>
+            {estimate.outings.length > 0
+              ? `Quem marca "Não vou" na Votação sai da conta. Quem ainda não votou entra.${estimate.freeOutings > 0 ? ` ${estimate.freeOutings} ${estimate.freeOutings === 1 ? "passeio é grátis e não aparece" : "passeios são grátis e não aparecem"} aqui.` : ""}`
+              : "Quando o roteiro tiver passeios pagos, o valor médio de cada um aparece aqui."}
+          </p>
+          {outingDays.map(day => (
+            <div key={day} className={styles.day}>
+              <h4>{formatDay(day, { weekday: "short", day: "2-digit", month: "2-digit" })}</h4>
+              <ul className={styles.list}>
+                {estimate.outings.filter(o => o.day === day).map(o => (
+                  <li key={o.id} className={styles.item}>
+                    <div className={styles.itemText}>
+                      <span className={styles.itemTitle}>{o.title}</span>
+                      <span className={styles.itemMeta}>
+                        {o.going.length === 0 ? "Ninguém vai" : `${o.going.length} de ${estimate.people.length} ${o.going.length === 1 ? "vai" : "vão"} · grupo ${about(o.total)}`}
+                        {user && !o.going.includes(user.id) && o.going.length > 0 && " · você não vai"}
+                      </span>
+                    </div>
+                    <span className={styles.price}><strong>{about(o.perPerson)}</strong><small>por pessoa</small></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </>
+      )}
+
+      <h3 className={styles.subTitle}>Outros custos</h3>
       {loading && <p className={styles.empty}>Carregando...</p>}
       {!loading && rows.length === 0 && (
-        <p className={styles.empty}>Adicione hospedagem, transporte e passeios para o grupo saber quanto cada um vai gastar.</p>
+        <p className={styles.empty}>Os passeios do roteiro já entram sozinhos. Adicione aqui hospedagem, passagem e o que mais faltar.</p>
       )}
 
       <ul className={styles.list}>

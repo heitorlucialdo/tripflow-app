@@ -4,6 +4,7 @@ import type OpenAI from "openai";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { prisma } from "../lib/prisma.js";
 import { ai, aiConfigured, AI_MODEL, AI_VISION_MODEL, jsonFormat, parseJsonContent, toolCallOptions } from "../lib/ai.js";
+import { APP_GUIDE, RENATA_PERSONA } from "../lib/renata.js";
 import { documentText, DocumentError } from "../lib/documents.js";
 import { searchPlaces, placesConfigured, type RealPlace } from "../services/serpapi-places.js";
 
@@ -13,13 +14,7 @@ const EXPENSE_CATEGORIES = ["Comida", "Atração", "Transporte", "Hospedagem", "
 const MAX_TOOL_ROUNDS = 5;
 
 // "||" e não "??": no .env a variável costuma existir vazia.
-const AGENT_SYSTEM = process.env.AI_SYSTEM_MESSAGE ||
-  `Você é o assistente do TripFlow, um app de viagens em grupo.
-Ajuda o grupo com roteiro, gastos, divisão de contas e dúvidas sobre o destino.
-Responda em português do Brasil, de forma curta, direta e amigável.
-Escreva em texto simples, sem Markdown: nada de asteriscos, negrito ou títulos. Para listas, use "• " no início da linha.
-Antes de registrar um gasto, confirme com o usuário o valor, quem pagou e quem divide.
-Nunca invente dados da viagem: use as ferramentas. Sobre lugares, deixe claro que horários e preços devem ser conferidos.`;
+const AGENT_SYSTEM = process.env.AI_SYSTEM_MESSAGE || RENATA_PERSONA;
 
 // Valem mesmo quando AI_SYSTEM_MESSAGE troca o texto acima.
 const TOOL_RULES = `Regras das ferramentas:
@@ -432,6 +427,8 @@ aiRouter.post("/chat", requireAuth, async (req, res, next) => {
 
     const days = tripDayList(ctx.trip);
     const system = `${AGENT_SYSTEM}
+
+${APP_GUIDE}
 
 ${TOOL_RULES}${placesConfigured ? `\n${PLACES_RULE}` : ""}
 

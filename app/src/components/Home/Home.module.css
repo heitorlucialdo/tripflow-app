@@ -1,0 +1,151 @@
+.home { min-height: 100dvh; padding-bottom: calc(7.5rem + env(safe-area-inset-bottom)); }
+
+.cover {
+  position: relative;
+  height: clamp(270px, 38vh, 380px);
+  overflow: hidden;
+  background: var(--gradient);
+}
+
+.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Pé escuro para o texto branco; topo na cor do tema para o botão de tema, que não tem caixa */
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--night) 70%, transparent), transparent 32%),
+    linear-gradient(to bottom, transparent 25%, rgba(6, 11, 28, 0.82) 100%);
+}
+
+.coverText {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 1.25rem 1.25rem;
+  color: #fff;
+}
+
+.coverText h1 {
+  margin: 0.55rem 0 0.2rem;
+  font-size: clamp(1.8rem, 8vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.08;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.coverText p { margin: 0; font-size: 0.95rem; color: rgba(255, 255, 255, 0.92); }
+
+.badge {
+  display: inline-block;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: #FFC861;
+  color: #412402;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.content {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.group { display: flex; align-items: center; gap: 0.7rem; }
+.avatars { display: flex; }
+.avatars > span { border-radius: 50%; border: 2px solid var(--night); margin-left: -12px; }
+.avatars > span:first-child { margin-left: 0; }
+.count { flex: 1; min-width: 0; font-size: 0.92rem; color: var(--ink-2); }
+
+.invite {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1.5px solid var(--sky);
+  border-radius: 999px;
+  background: none;
+  color: var(--sky);
+  font: 700 0.9rem var(--font-body);
+  cursor: pointer;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-height: 76px;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:active, .cta:active { transform: scale(0.985); }
+.card > svg { flex-shrink: 0; color: var(--ink-3); }
+
+.thumb {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  object-fit: cover;
+  background: var(--sky-soft);
+  color: var(--sky);
+  font-size: 1.5rem;
+}
+
+.thumb[data-tone="good"], .money[data-tone="good"] { color: var(--success); }
+.thumb[data-tone="bad"], .money[data-tone="bad"] { color: var(--danger); }
+.thumb[data-tone] { background: var(--surface-2); }
+
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.text strong { font-size: 1rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.text small { font-size: 0.86rem; color: var(--ink-2); }
+.text .money { font-size: 1.3rem; font-weight: 800; }
+
+.vote { background: var(--amber-soft); border-color: var(--amber); }
+.vote .thumb { background: #FFC861; color: #412402; }
+.vote b { flex-shrink: 0; font-weight: 800; color: var(--ink); }
+
+.cta {
+  min-height: 54px;
+  border: none;
+  border-radius: 18px;
+  background: var(--gradient);
+  box-shadow: var(--cta-shadow);
+  color: #fff;
+  font: 800 1rem var(--font-body);
+  cursor: pointer;
+}
+
+.credit { margin: 0; text-align: center; font-size: 0.75rem; color: var(--ink-3); }
+
+.skeletons { display: flex; flex-direction: column; gap: 0.75rem; }
+.skeletons i { height: 76px; border-radius: 20px; background: var(--surface-2); animation: pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: 0.5; } }
+
+.failed { padding: 1rem; border-radius: 20px; background: var(--surface-2); text-align: center; }
+.failed p { margin: 0 0 0.5rem; color: var(--ink); }
+.failed button { min-height: 44px; border: none; background: none; color: var(--sky); font: 700 0.95rem var(--font-body); cursor: pointer; }
+
+.card:focus-visible, .cta:focus-visible, .invite:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) { .skeletons i { animation: none; } }

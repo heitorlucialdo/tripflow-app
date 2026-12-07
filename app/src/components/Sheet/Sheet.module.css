@@ -290,3 +290,7 @@
 }
 
 .actions > * { flex: 1 1 140px; }
+
+/* Teclado aberto: o painel sobe e cabe no espaço que sobrou */
+:global(html[data-teclado]) .overlay { padding-bottom: calc(var(--teclado) + 0.5rem); }
+:global(html[data-teclado]) .sheet { max-height: calc(100dvh - var(--teclado) - 1.5rem - env(safe-area-inset-top)); }

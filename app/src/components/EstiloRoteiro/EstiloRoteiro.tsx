@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Icon } from "../Icon";
-import { generateItinerary, type PlaceCandidate, type TripDocument } from "../../lib/api";
+import { generateItinerary, placesAround, type PlaceCandidate, type TripDocument } from "../../lib/api";
 import { AnexoRoteiro } from "../AnexoRoteiro/AnexoRoteiro";
 import { fetchAttractions } from "../../lib/places";
 import { useVoiceInput } from "../../hooks/useVoiceInput";
 import { VoicePanel } from "../Voz/VoicePanel";
-import type { Trip, TripTier } from "../../lib/trip-context";
+import { tripDays, type Trip, type TripTier } from "../../lib/trip-context";
 import styles from "./EstiloRoteiro.module.css";
 
 const TIERS: { id: TripTier; title: string; desc: string; price: string }[] = [
@@ -18,19 +18,43 @@ const TIERS: { id: TripTier; title: string; desc: string; price: string }[] = [
 // Os lugares reais da região vão como sugestão para a IA não inventar endereço
 const candidateCache = new Map<string, PlaceCandidate[]>();
 
-async function loadCandidates(trip: Trip, onProgress: (p: number) => void): Promise<PlaceCandidate[]> {
+// Com menos que isso a IA não consegue variar os dias
+const ENOUGH_PLACES = 10;
+
+interface CandidateOptions {
+  // A busca no Google gasta a cota mensal do app: só quem vai gerar o roteiro inteiro usa
+  google?: boolean;
+  night?: boolean;
+  cafes?: boolean;
+}
+
+async function loadCandidates(trip: Trip, onProgress: (p: number) => void, { google = false, night = false, cafes = false }: CandidateOptions = {}): Promise<PlaceCandidate[]> {
   if (trip.destination_lat === null || trip.destination_lng === null) return [];
-  const key = `${trip.destination_lat},${trip.destination_lng}`;
-  const cached = candidateCache.get(key);
+  const area = `${trip.destination_lat},${trip.destination_lng}`;
+  const googleKey = `${area}|${night}|${cafes}`;
+  const cached = candidateCache.get(google ? googleKey : area);
   if (cached) return cached;
   const center = { lat: trip.destination_lat, lng: trip.destination_lng };
+
+  if (google) {
+    try {
+      const list = await placesAround({ ...center, city: trip.destination }, { days: tripDays(trip).length, night, cafes });
+      if (list.length >= ENOUGH_PLACES) {
+        candidateCache.set(googleKey, list);
+        // O ajuste por conversa aproveita a mesma lista
+        candidateCache.set(area, list);
+        return list;
+      }
+    } catch { /* cota esgotada ou fora do ar: segue para os mapas abertos */ }
+  }
+
   try {
     const found = await fetchAttractions(center, center, (done, total) => onProgress(done / total));
     const list = [...found]
       .sort((a, b) => b.score - a.score)
       .slice(0, 100)
       .map(a => ({ name: a.name, category: a.category, cost: a.cost, lat: a.lat, lng: a.lng, address: a.address, image: a.image || undefined }));
-    candidateCache.set(key, list);
+    candidateCache.set(area, list);
     return list;
   } catch {
     return [];
@@ -57,7 +81,9 @@ export function EstiloRoteiro({ trip, onDone, replacing = false }: Props) {
   async function generate() {
     setError(null);
     setPhase("places"); setProgress(0);
-    const candidates = await loadCandidates(trip, setProgress);
+    const candidates = await loadCandidates(trip, setProgress, {
+      google: true, night: /\b(bar|bares|balada|baladas|noite)\b/i.test(notes), cafes: /\bcaf[ée]s?\b/i.test(notes),
+    });
     setPhase("ai");
     try {
       await generateItinerary(trip.id, { tier, notes: notes.trim() || undefined, candidates, document: tier === "personalizado" && doc ? doc : undefined });
