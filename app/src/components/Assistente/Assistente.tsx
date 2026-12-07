@@ -7,15 +7,18 @@ import { useAuth } from "../../hooks/useAuth";
 import { useTripRows } from "../../hooks/useTripRows";
 import { supabase } from "../../lib/supabase";
 import { formatDay, type Trip } from "../../lib/trip-context";
-import { sendChat, suggestItinerary, ApiError, type ChatMessage, type SuggestedDay } from "../../lib/api";
+import { sendChat, suggestItinerary, ApiError, type ChatAttachment, type ChatMessage, type DeletionProposal, type SuggestedDay } from "../../lib/api";
 import type { ItineraryItem } from "../RoteiroViagem/RoteiroViagem";
-import { Composer } from "../Voz/Composer";
+import { Composer, type ComposerDoc } from "../Voz/Composer";
+import { Icon } from "../Icon";
 
 type Mode = "chat" | "roteiro";
 
 const TOOL_LABEL: Record<string, string> = {
   registrar_gasto:        "Registrou um gasto",
   resumo_gastos:          "Consultou os gastos",
+  listar_gastos:          "Consultou os gastos",
+  buscar_lugares:         "Buscou lugares no mapa",
   ver_roteiro:            "Consultou o roteiro",
   adicionar_item_roteiro: "Adicionou ao roteiro",
 };
@@ -77,8 +80,40 @@ export function Assistente({ onClose, onOpenViagens }: { onClose: () => void; on
 
 // ─── Conversa ─────────────────────────────────────────────────────────────────
 
+type DeletionStatus = "pending" | "deleting" | "deleted" | "kept";
+
+interface Deletion extends DeletionProposal {
+  status: DeletionStatus;
+}
+
 interface Bubble extends ChatMessage {
   actions?: string[];
+  deletions?: Deletion[];
+}
+
+const HISTORY_MAX = 20;
+const CONTENT_MAX = 2000;
+
+const STATUS_NOTE: Record<DeletionStatus, string> = {
+  pending:  "aguardando o usuário",
+  deleting: "aguardando o usuário",
+  deleted:  "o usuário apagou",
+  kept:     "o usuário desistiu de apagar",
+};
+
+// O servidor não guarda a conversa: vai o histórico recente, só com o anexo mais
+// novo (para caber no limite) e com o que a pessoa decidiu em cada exclusão.
+function toHistory(bubbles: Bubble[]): ChatMessage[] {
+  const recent = bubbles.slice(-HISTORY_MAX);
+  const lastAttachment = recent.findLastIndex(b => b.attachment);
+  return recent.map((b, i) => {
+    const note = b.deletions?.map(d => `\n[Apagar "${d.label}": ${STATUS_NOTE[d.status]}]`).join("") ?? "";
+    return {
+      role: b.role,
+      content: b.content.slice(0, Math.max(1, CONTENT_MAX - note.length)) + note.slice(0, CONTENT_MAX - 1),
+      ...(i === lastAttachment ? { attachment: b.attachment } : {}),
+    };
+  });
 }
 
 function Chat({ trip }: { trip: Trip }) {
@@ -90,27 +125,54 @@ function Chat({ trip }: { trip: Trip }) {
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages, busy, live]);
 
-  async function send(text: string) {
-    const content = text.trim();
+  function setDeletionStatus(id: string, status: DeletionStatus) {
+    setMessages(prev => prev.map(m => m.deletions?.some(d => d.id === id)
+      ? { ...m, deletions: m.deletions.map(d => d.id === id ? { ...d, status } : d) }
+      : m));
+  }
+
+  async function confirmDeletion(d: Deletion) {
+    setError(null);
+    setDeletionStatus(d.id, "deleting");
+    // Sem permissão, o RLS não dá erro: só não apaga nada. Por isso o select.
+    const { data, error: err } = await supabase
+      .from(d.kind === "expense" ? "expenses" : "itinerary_items")
+      .delete().eq("id", d.id).eq("trip_id", trip.id).select("id");
+    if (err || !data?.length) {
+      setDeletionStatus(d.id, "pending");
+      setError(err ? "Não foi possível apagar. Tente de novo." : "Esse item já foi apagado ou você não tem permissão.");
+      return;
+    }
+    setDeletionStatus(d.id, "deleted");
+  }
+
+  async function send(text: string, image?: string, doc?: ComposerDoc) {
+    const attachment: ChatAttachment | undefined = image
+      ? { type: "image", data: image }
+      : doc ? { type: "document", ...doc } : undefined;
+    const content = text.trim() || (image ? "Veja esta foto." : doc ? "Leia este arquivo." : "");
     if (!content || busy) return;
     setError(null);
-    const history: Bubble[] = [...messages, { role: "user", content }];
+    const history: Bubble[] = [...messages, { role: "user", content, attachment }];
     setMessages(history);
     setBusy(true);
 
     const actions: string[] = [];
+    const deletions = new Map<string, Deletion>();
     let reply = "";
     try {
-      // Só as 20 últimas mensagens vão para o servidor; o resto fica só na tela.
-      await sendChat(trip.id, history.slice(-20).map(({ role, content: c }) => ({ role, content: c })), ev => {
-        if (ev.tool) actions.push(TOOL_LABEL[ev.tool] ?? ev.tool);
+      await sendChat(trip.id, toHistory(history), ev => {
+        if (ev.tool && TOOL_LABEL[ev.tool]) actions.push(TOOL_LABEL[ev.tool]);
+        if (ev.proposal) deletions.set(ev.proposal.id, { ...ev.proposal, status: "pending" });
         if (ev.text) reply = ev.text;
         if (ev.error) throw new Error(ev.error);
       });
-      setMessages([...history, { role: "assistant", content: reply || "Sem resposta.", actions }]);
+      // prev e não history: a pessoa pode ter confirmado uma exclusão enquanto a IA respondia
+      setMessages(prev => [...prev, { role: "assistant", content: reply || "Sem resposta.", actions, deletions: [...deletions.values()] }]);
     } catch (err) {
       setError(unavailableMessage(err));
-      setMessages(history);
+      // Um arquivo que o servidor recusou não pode ir junto nas próximas mensagens
+      if (attachment) setMessages(prev => prev.map((m, i) => i === prev.length - 1 ? { ...m, attachment: undefined } : m));
     } finally {
       setBusy(false);
     }
@@ -121,7 +183,9 @@ function Chat({ trip }: { trip: Trip }) {
       <div className={styles.log} aria-live="polite">
         {messages.length === 0 && (
           <div className={styles.empty}>
-            <p className={sheet.hint}>Pergunte sobre gastos, saldos, roteiro ou o destino. Exemplos:</p>
+            <p className={sheet.hint}>
+              Pergunte sobre gastos, roteiro ou o destino. Pode mandar foto de nota, PDF ou Word. Exemplos:
+            </p>
             {STARTERS.map(s => (
               <button key={s} className={styles.starter} onClick={() => send(s)}>{s}</button>
             ))}
@@ -132,7 +196,26 @@ function Chat({ trip }: { trip: Trip }) {
             {m.actions && m.actions.length > 0 && (
               <span className={styles.actions}>{[...new Set(m.actions)].join(" · ")}</span>
             )}
+            {m.attachment?.type === "image" && <img className={styles.attachedImage} src={m.attachment.data} alt="Foto enviada" />}
+            {m.attachment?.type === "document" && <span className={styles.attachedDoc}>{m.attachment.name}</span>}
             <p>{m.role === "assistant" ? plainText(m.content) : m.content}</p>
+            {m.deletions?.map(d => (
+              <div key={d.id} className={styles.deletion}>
+                <span className={styles.deletionLabel}>{d.label}</span>
+                {d.status === "deleted" && <span className={styles.deletionDone} role="status">Apagado</span>}
+                {d.status === "kept" && <span className={styles.deletionDone} role="status">Mantido</span>}
+                {(d.status === "pending" || d.status === "deleting") && (
+                  <div className={styles.deletionActions}>
+                    <button type="button" className={styles.keepBtn} disabled={d.status === "deleting"}
+                      onClick={() => setDeletionStatus(d.id, "kept")}>Manter</button>
+                    <button type="button" className={styles.deleteBtn} disabled={d.status === "deleting"}
+                      onClick={() => confirmDeletion(d)}>
+                      <Icon name="trash" size={18} />{d.status === "deleting" ? "Apagando..." : "Apagar"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         ))}
         {live !== null && <div className={styles.liveMsg}><p>{live || "Ouvindo..."}</p></div>}
@@ -142,7 +225,7 @@ function Chat({ trip }: { trip: Trip }) {
 
       {error && <p className={sheet.error} role="alert">{error}</p>}
 
-      <Composer onSend={t => send(t)} onLive={setLive} busy={busy} maxLength={2000} placeholder="Ex.: paguei 120 no almoço, divide com todo mundo" />
+      <Composer onSend={send} onLive={setLive} busy={busy} allowDocument maxLength={CONTENT_MAX} placeholder="Ex.: paguei 120 no almoço, divide com todo mundo" />
     </div>
   );
 }

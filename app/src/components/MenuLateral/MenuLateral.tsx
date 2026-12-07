@@ -94,7 +94,7 @@ export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenCo
             <span className={styles.itemIcon}><Icon name="radar" size={20} /></span>
             <div className={styles.itemText}>
               <span className={styles.itemLabel}>Como Vai</span>
-              <span className={styles.itemDesc}>Resumo: dias, gastos e próximo passo</span>
+              <span className={styles.itemDesc}>Resumo da viagem</span>
             </div>
             <Icon name="chevron" size={16} className={styles.chevron} />
           </button>
@@ -103,7 +103,7 @@ export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenCo
             <span className={styles.itemIcon}><Icon name="plane" size={20} /></span>
             <div className={styles.itemText}>
               <span className={styles.itemLabel}>Passagens</span>
-              <span className={styles.itemDesc}>Buscar voos e comparar preços</span>
+              <span className={styles.itemDesc}>Comparar preços de voos</span>
             </div>
             <Icon name="chevron" size={16} className={styles.chevron} />
           </button>
@@ -132,10 +132,10 @@ export function MenuLateral({ open, onClose, onOpenPerfil, onOpenGrupo, onOpenCo
         {/* Os dois saem da sessão; "trocar" deixa claro que dá para entrar com outra conta (o Google pergunta qual) */}
         <div className={styles.account}>
           <button className={styles.accountBtn} onClick={() => { onClose(); signOut(); }}>
-            <Icon name="users" size={18} /> Trocar de conta
+            <Icon name="swap" size={20} /> Trocar de conta
           </button>
           <button className={`${styles.accountBtn} ${styles.logout}`} onClick={() => { onClose(); signOut(); }}>
-            <Icon name="close" size={18} /> Sair
+            <Icon name="logout" size={20} /> Sair
           </button>
         </div>
 

@@ -14,6 +14,7 @@ model Profile {
   email          String
   nickname       String?
   pixKey         String?  @map("pix_key")
+  deletedAt      DateTime? @map("deleted_at")
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
@@ -86,6 +87,7 @@ model Invite {
   expiresAt DateTime  @map("expires_at")
   usedBy    String?   @map("used_by") @db.Uuid
   usedAt    DateTime? @map("used_at")
+  multiUse  Boolean   @default(false) @map("multi_use")
   createdAt DateTime  @default(now()) @map("created_at")
 
   trip    Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
@@ -241,4 +243,36 @@ model ItineraryVote {
 
   @@id([itemId, userId])
   @@map("itinerary_votes")
+}
+
+model ProfilePrivate {
+  id             String    @id @db.Uuid
+  phone          String?
+  cpf            String?   @unique
+  birthDate      DateTime? @map("birth_date") @db.Date
+  emergencyEmail String?   @map("emergency_email")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@map("profiles_private")
+}
+
+model Consent {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  kind      String
+  version   String
+  granted   Boolean
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, kind, createdAt(sort: Desc)])
+  @@map("consents")
+}
+
+model MarketingContact {
+  email       String   @id
+  name        String
+  consentedAt DateTime @map("consented_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("marketing_contacts")
 }

@@ -104,10 +104,12 @@ function TripMapa({ trip, pins, dayColors }: { trip: Trip; pins: Pin[]; dayColor
       <CompartilharLocalizacao
         tripEnd={trip.end_date}
         ready={location.ready}
+        consent={location.consent}
         sharing={location.sharing}
         shareUntil={location.shareUntil}
         othersCount={location.others.length}
         error={location.error}
+        onAuthorize={location.authorize}
         onStart={location.start}
         onStop={location.stop}
       />

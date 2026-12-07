@@ -56,6 +56,8 @@ interface SettlementActions {
 
 interface ViewProps {
   people: Person[];
+  // Excluíram a conta: entram nas contas antigas, não em gasto novo
+  former: Person[];
   gastos: ExpenseItem[];
   acertos?: SettlementItem[];
   me?: string | null;
@@ -66,8 +68,9 @@ interface ViewProps {
   renderQuickEntry?: (fill: (d: ExpenseDraft) => void) => ReactNode;
 }
 
-function GastosView({ people, gastos, acertos = [], me = null, pixDescription, onAdd, onRemove, actions, renderQuickEntry }: ViewProps) {
+function GastosView({ people, former, gastos, acertos = [], me = null, pixDescription, onAdd, onRemove, actions, renderQuickEntry }: ViewProps) {
   const ids = people.map(p => p.id);
+  const everyone = [...people, ...former];
   const [tab, setTab]               = useState<"lista" | "novo" | "divisao">("lista");
   const [descricao, setDescricao]   = useState("");
   const [valor, setValor]           = useState("");
@@ -81,7 +84,7 @@ function GastosView({ people, gastos, acertos = [], me = null, pixDescription, o
   const pixOpen = openPanel?.startsWith("pix:") ? openPanel.slice(4) : null;
   const [copied, setCopied]         = useState<string | null>(null);
 
-  const nome = (id: string) => people.find(p => p.id === id)?.label ?? "Ex-membro";
+  const nome = (id: string) => everyone.find(p => p.id === id)?.label ?? "Ex-membro";
 
   function fillFromDraft(d: ExpenseDraft) {
     setDescricao(d.descricao);
@@ -122,8 +125,8 @@ function GastosView({ people, gastos, acertos = [], me = null, pixDescription, o
   }
 
   const total = gastos.reduce((s, g) => s + g.valor, 0);
-  const porPessoa = people.length > 0 ? total / people.length : 0;
-  const transfers = simplificar(calcularSaldos(people.map(p => p.id), gastos, acertos));
+  const porPessoa = everyone.length > 0 ? total / everyone.length : 0;
+  const transfers = simplificar(calcularSaldos(everyone.map(p => p.id), gastos, acertos));
   const pendentes = acertos.filter(a => !a.confirmed);
   const valorNum = parseFloat(valor.replace(",", "."));
 
@@ -265,7 +268,9 @@ function GastosView({ people, gastos, acertos = [], me = null, pixDescription, o
                 const pix = credor?.pixKey
                   ? buildPixPayload({ key: credor.pixKey, receiverName: credor.label, amount: t.valor, description: pixDescription })
                   : null;
-                const souDevedor = Boolean(actions && me === t.de);
+                // Conta excluída não confirma pagamento: o app não tem como fechar esse acerto
+                const semConta = former.some(p => p.id === t.de || p.id === t.para);
+                const souDevedor = Boolean(actions && me === t.de && !semConta);
 
                 return (
                   <div key={key} className="divisao-item" style={{ flexDirection: "column", alignItems: "stretch" }}>
@@ -276,7 +281,9 @@ function GastosView({ people, gastos, acertos = [], me = null, pixDescription, o
                       <span className="divisao-val">{brl(t.valor)}</span>
                     </div>
 
-                    {pendente && (
+                    {semConta && <p className="divisao-hint">Uma das pessoas excluiu a conta. Combinem esse valor fora do app.</p>}
+
+                    {pendente && !semConta && (
                       <p className="divisao-hint">
                         {nome(t.de)} avisou que pagou {brl(pendente.amount)} · aguardando {nome(t.para)} confirmar
                       </p>
@@ -336,7 +343,7 @@ function GastosView({ people, gastos, acertos = [], me = null, pixDescription, o
           {gastos.length > 0 && (
             <div className="divisao-por-pessoa">
               <h3 className="divisao-sub">Gasto total por pessoa</h3>
-              {people.map(p => {
+              {everyone.map(p => {
                 const pagou = gastos.filter(g => g.pagadorId === p.id).reduce((s, g) => s + g.valor, 0);
                 const consumiu = gastos
                   .filter(g => g.participantes.includes(p.id))
@@ -383,7 +390,7 @@ interface SettlementRow {
 
 function TripGastos({ trip }: { trip: Trip }) {
   const { user } = useAuth();
-  const { members, isAdmin } = useTrip();
+  const { members, formerMembers, isAdmin } = useTrip();
   const me = user?.id ?? null;
 
   const { rows: expenses } = useTripRows<ExpenseRow>("expenses", trip.id, [
@@ -393,6 +400,7 @@ function TripGastos({ trip }: { trip: Trip }) {
   const { rows: settlements } = useTripRows<SettlementRow>("settlements", trip.id, [{ column: "created_at" }]);
 
   const people: Person[] = members.map(m => ({ id: m.user_id, label: memberLabel(m), pixKey: m.pix_key }));
+  const former: Person[] = formerMembers.map(m => ({ id: m.user_id, label: `${memberLabel(m)} (conta excluída)`, pixKey: null }));
 
   async function check(promise: PromiseLike<{ error: unknown }>, msg: string) {
     const { error } = await promise;
@@ -420,6 +428,7 @@ function TripGastos({ trip }: { trip: Trip }) {
     <GastosView
       key={people.map(p => p.id).join(",")}
       people={people}
+      former={former}
       me={me}
       pixDescription={trip.name}
       gastos={expenses.map(e => ({

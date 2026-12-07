@@ -97,7 +97,7 @@ Pedido do Heitor em 06/12/2026 (áudio). Situação conferida no código nesse d
 - [x] Chave nova da OpenAI e modelo `gpt-6-luna` (o `gpt-4.1-mini` desliga em 14/01/2027)
 - [x] Banco conferido: tem todas as tabelas, colunas e funções que o app usa hoje
 - [x] `015_perfis_so_do_grupo.sql` aplicada: e-mail e Pix só aparecem para quem viaja junto
-- [ ] Passagens: falta `SERPAPI_KEY` em `backend/.env` (até lá, o app abre a rota no Google Voos)
+- [x] Passagens: `SERPAPI_KEY` em `backend/.env`, plano grátis de 250 buscas por mês, dividido com a busca de lugares do chat
 
 **2. Funcionalidades (08 a 13/12)**
 - [x] Fotos: galeria do grupo no Supabase, com bucket privado e exclusão (falta testar com 2 contas)
@@ -105,17 +105,23 @@ Pedido do Heitor em 06/12/2026 (áudio). Situação conferida no código nesse d
 - [x] Busca de lugar no roteiro com serviço reserva
 - [x] Rotas: traçar caminho, distância e tempo entre os passeios do dia
 - [ ] Lugares: serviço de mapas estável, com preço e horário reais
-- [ ] Chat da IA: aceitar foto e PDF, consultar lugares e custos
-- [ ] Chat da IA: remover gasto e passeio, com confirmação
+- [x] Chat da IA: aceita foto, PDF e Word; consulta lugares reais (nota, endereço, horário e preço quando existe)
+- [x] Chat da IA: remover gasto e passeio, com botão de confirmação
+- [x] `017_exclusao_ao_vivo.sql` aplicada: gasto, acerto, passeio ou orçamento apagado some na hora para o grupo (falta testar com 2 celulares)
 - [ ] Voz: transcrever no servidor, para não depender do navegador
 - [ ] Remover foto de perfil; editar gasto
 
 **3. Conta e LGPD (14 e 15/12)**
-- [ ] Termos de uso e política de privacidade (revisão de advogado)
-- [ ] Tela de aceite antes de usar o app, com data e versão salvas no banco
-- [ ] Consentimento separado para localização; avisar que textos, fotos e PDFs vão para a OpenAI
-- [ ] Excluir conta e baixar meus dados
-- [ ] Decidir se o CPF é mesmo necessário no MVP
+- [x] Termos de uso e política de privacidade escritos (`app/src/lib/legal.ts`, públicos em `/termos` e `/privacidade`)
+- [x] Responsável (ZordIA) e e-mail de contato nos textos
+- [ ] Incluir o CNPJ da ZordIA nos textos; revisão de advogado
+- [x] Tela de aceite antes de usar o app, com data e versão; novidades e ofertas é opção separada
+- [x] `018_lgpd_aceite_e_identidade.sql` aplicada
+- [x] `020_consentimento_localizacao.sql` aplicada: sem autorização o banco recusa a posição
+- [x] Consentimento separado para localização; avisar que textos, fotos e PDFs vão para a OpenAI
+- [x] Excluir conta e baixar meus dados (Perfil, aba Conta; `019_excluir_conta.sql` aplicada). Nos gastos fica só o nome; nome e e-mail para contato só de quem autorizou novidades (`marketing_contacts`)
+- [ ] Testar a exclusão com uma conta de teste real, incluindo fotos
+- [x] CPF e data de nascimento obrigatórios no primeiro acesso (decisão do Heitor, 07/12/2026)
 
 **4. Testar e publicar (16 a 20/12)**
 - [ ] Testar com 2 celulares: cadastro, Google, convite, votos, gastos e localização ao vivo
@@ -126,6 +132,7 @@ Pedido do Heitor em 06/12/2026 (áudio). Situação conferida no código nesse d
 **5. Lojas (em paralelo)**
 - [ ] Abrir contas Apple Developer e Google Play
 - [ ] Empacotar com Capacitor (sem reescrever em Swift); localização em segundo plano exige parte nativa
+- [ ] Permissões: pedir galeria, câmera, microfone e localização só na hora do uso, com o motivo de cada uma (exigência das lojas)
 - [ ] Apple: exclusão de conta no app e login equivalente ao Google (ex.: Entrar com Apple)
 - [ ] Google: conta pessoal nova exige 12 testadores por 14 dias seguidos
 
@@ -141,14 +148,15 @@ Combinado com o Heitor em 03/12/2026. Ordem certa de quem abre o app:
 4. **App** — home da viagem; quem pulou cai na home sem viagem, com um cartão grande "Criar minha viagem"
 
 Cadastro mais completo:
-- [ ] Campos: nome completo, nome de usuário (único, @), e-mail, data de nascimento, CPF, senha (ou Google)
-- [ ] CPF: validar dígitos verificadores, único por conta, mostrar mascarado (***.456.789-**), nunca aparecer para outros membros do grupo
-- [ ] Data de nascimento: idade mínima (18 anos, ou definir regra para menores)
+- [x] Campos: nome completo, e-mail, data de nascimento, CPF, senha (ou Google)
+- [x] CPF: validar dígitos verificadores, único por conta, mostrar mascarado (***.456.789-**), nunca aparecer para outros membros do grupo
+- [x] Data de nascimento: idade mínima (18 anos, ou definir regra para menores)
 - [ ] Nome de usuário: checar disponibilidade enquanto digita; é o que aparece no grupo e nos convites
-- [ ] Banco: colunas novas em `profiles` (username único, birth_date, cpf) com RLS: só o próprio usuário lê o CPF
-- [ ] Quem entra com Google completa os campos que faltam numa tela depois do login
-- [ ] Tela "Meu perfil" para editar (CPF e data de nascimento só leitura depois de salvos, ou com confirmação)
-- [ ] LGPD: dizer na tela para que o CPF é usado, link para a política de privacidade, opção de apagar a conta
+- [x] Banco: CPF e nascimento em `profiles_private`, só o próprio usuário lê
+- [ ] Banco: aplicar `021_nome_de_usuario.sql` (`username` único e função `username_available`); depois incluir no Prisma
+- [x] Quem entra com Google completa os campos que faltam numa tela depois do login
+- [x] Tela "Meu perfil" para editar (CPF e data de nascimento só leitura depois de salvos, ou com confirmação)
+- [x] LGPD: dizer na tela para que o CPF é usado, link para a política de privacidade, opção de apagar a conta
 - [ ] Mesmo padrão visual do assistente de viagem (uma pergunta por tela, claro e escuro)
 
 ## Próximo passo — Home de quem entra no app

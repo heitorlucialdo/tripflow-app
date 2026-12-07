@@ -194,6 +194,7 @@
 }
 
 .passStatus {
+  white-space: nowrap;
   color: var(--amber);
   padding: 0.35rem 0.6rem;
   border: 1px solid rgba(255, 200, 97, 0.35);
@@ -214,6 +215,23 @@
   color: rgba(255, 255, 255, 0.25);
   animation: fadeIn 1s ease 1s both;
 }
+
+/* Tema claro: o mesmo voo, de dia */
+:global([data-theme="light"]) .wrapper {
+  background:
+    radial-gradient(120% 80% at 50% 120%, #d6e6ff 0%, transparent 60%),
+    linear-gradient(180deg, #ffffff 0%, var(--night) 55%, #e4eefc 100%);
+}
+:global([data-theme="light"]) .stars { display: none; }
+:global([data-theme="light"]) .routeGhost { stroke: rgba(20, 40, 90, 0.2); }
+:global([data-theme="light"]) .plane { filter: drop-shadow(0 4px 8px rgba(31, 79, 224, 0.3)); }
+:global([data-theme="light"]) .plane path { fill: var(--sky-deep); }
+:global([data-theme="light"]) .word { color: var(--ink); }
+:global([data-theme="light"]) .tagline,
+:global([data-theme="light"]) .pass { color: var(--ink-2); }
+:global([data-theme="light"]) .pass i { border-color: var(--line-strong); }
+:global([data-theme="light"]) .passStatus { color: #8A5A00; border-color: rgba(138, 90, 0, 0.35); }
+:global([data-theme="light"]) .skip { color: var(--ink-3); }
 
 @media (prefers-reduced-motion: reduce) {
   .aurora, .stars span { animation: none; }

@@ -148,6 +148,11 @@ export function Cadastro() {
         </form>
 
         <p className={styles.footer}>
+          Veja os <a href="/termos" target="_blank" rel="noreferrer">termos</a> e a{" "}
+          <a href="/privacidade" target="_blank" rel="noreferrer">privacidade</a>. O aceite é no primeiro acesso.
+        </p>
+
+        <p className={styles.footer}>
           Já tem conta?{" "}
           <button className={styles.linkBtn} onClick={() => navigate("/login")}>
             Entrar

@@ -227,8 +227,8 @@
 .modal {
   width: 100%;
   max-width: 380px;
-  background: #0f2040;
-  border: 1px solid rgba(79, 195, 247, 0.25);
+  background: var(--surface-1);
+  border: 1px solid var(--line-strong);
   border-radius: 20px;
   padding: 2rem 1.75rem;
   display: flex;
@@ -239,7 +239,7 @@
 .modalTitle {
   font-size: 1.2rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--ink);
   margin: 0;
   text-align: center;
 }
@@ -268,7 +268,7 @@
   padding: 0.25rem;
 }
 
-.modalClose:hover { color: #ffffff; }
+.modalClose:hover { color: var(--ink); }
 
 .info {
   font-size: 0.82rem;

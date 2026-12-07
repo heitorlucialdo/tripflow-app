@@ -76,15 +76,27 @@ export async function searchFlights(params: FlightSearchParams): Promise<FlightS
   return data.data;
 }
 
+export type ChatAttachment =
+  | { type: "image"; data: string }
+  | { type: "document"; data: string; name: string };
+
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+  attachment?: ChatAttachment;
+}
+
+// A IA só propõe apagar; quem apaga é o app, depois do toque da pessoa.
+export interface DeletionProposal {
+  kind: "expense" | "itinerary";
+  id: string;
+  label: string;
 }
 
 export interface ChatEvent {
   text?: string;
   tool?: string;
-  result?: string;
+  proposal?: DeletionProposal;
   error?: string;
 }
 
@@ -121,7 +133,10 @@ export async function sendChat(tripId: string, messages: ChatMessage[], onEvent:
       if (!line.startsWith("data:")) continue;
       const payload = line.slice(5).trim();
       if (payload === "[DONE]") return;
-      try { onEvent(JSON.parse(payload) as ChatEvent); } catch { /* evento parcial ou inválido */ }
+      let event: ChatEvent;
+      try { event = JSON.parse(payload) as ChatEvent; } catch { continue; }
+      // Fora do try: quem escuta pode lançar o erro que veio do servidor
+      onEvent(event);
     }
   }
 }

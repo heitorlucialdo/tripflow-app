@@ -3,6 +3,9 @@ import { useAuth } from "../../hooks/useAuth";
 import { useProfile } from "../../hooks/useProfile";
 import { supabase } from "../../lib/supabase";
 import { normalizePixKey } from "../../lib/pix";
+import { maskCpf } from "../../lib/cpf";
+import { formatDay } from "../../lib/trip-context";
+import { PrivacidadeConta } from "./PrivacidadeConta";
 import styles from "./Perfil.module.css";
 
 interface Props {
@@ -26,7 +29,6 @@ export function Perfil({ onClose }: Props) {
   const [name,           setName]           = useState(user?.user_metadata?.full_name ?? "");
   const [nickname,       setNickname]       = useState(user?.user_metadata?.nickname ?? "");
   const [phone,          setPhone]          = useState("");
-  const [cpf,            setCpf]            = useState("");
   const [emergencyEmail, setEmergencyEmail] = useState("");
   const [avatarUrl,      setAvatarUrl]      = useState<string>(
     (user?.user_metadata?.avatar_url as string) ?? ""
@@ -36,9 +38,12 @@ export function Perfil({ onClose }: Props) {
 
   useEffect(() => {
     if (!profile) return;
-    if (profile.pix_key) setPixKey(profile.pix_key);
+    // Na primeira renderização o login ainda não carregou: sem isto o nome abria vazio e salvar o apagava
+    setName(profile.name);
+    setNickname(profile.nickname ?? "");
+    setAvatarUrl(profile.avatar_url ?? "");
+    setPixKey(profile.pix_key ?? "");
     setPhone(profile.phone ?? "");
-    setCpf(profile.cpf ?? "");
     setEmergencyEmail(profile.emergency_email ?? "");
   }, [profile]);
 
@@ -89,6 +94,10 @@ export function Perfil({ onClose }: Props) {
     e.preventDefault();
     setError(null);
 
+    if (!name.trim()) {
+      setError("Preencha seu nome.");
+      return;
+    }
     if (pixKey.trim() && !normalizePixKey(pixKey)) {
       setError("Chave Pix inválida. Confira o formato.");
       return;
@@ -105,7 +114,6 @@ export function Perfil({ onClose }: Props) {
       name,
       nickname,
       phone,
-      cpf,
       emergency_email: emergencyEmail,
       pix_key: pixKey.trim() || null,
     });
@@ -146,14 +154,6 @@ export function Perfil({ onClose }: Props) {
   async function handleSignOut() {
     await signOut();
     onClose();
-  }
-
-  function formatCpf(v: string) {
-    return v.replace(/\D/g, "")
-      .replace(/(\d{3})(\d)/, "$1.$2")
-      .replace(/(\d{3})(\d)/, "$1.$2")
-      .replace(/(\d{3})(\d{1,2})$/, "$1-$2")
-      .slice(0, 14);
   }
 
   function formatPhone(v: string) {
@@ -251,13 +251,14 @@ export function Perfil({ onClose }: Props) {
               </div>
 
               <div className={styles.fieldGroup}>
-                <label className={styles.label}>CPF</label>
+                <label className={styles.label}>CPF e nascimento</label>
                 <div className={styles.inputWrap}>
-                  <input className={styles.input} value={cpf} inputMode="numeric"
-                    onChange={e => setCpf(formatCpf(e.target.value))}
-                    placeholder="000.000.000-00" />
+                  <input className={styles.input} disabled aria-label="CPF e data de nascimento"
+                    value={profile?.cpf && profile.birth_date
+                      ? `${maskCpf(profile.cpf)} · ${formatDay(profile.birth_date, { day: "2-digit", month: "2-digit", year: "numeric" })}`
+                      : ""} />
                 </div>
-                <p className={styles.fieldHint}>Usado apenas internamente, não é exibido para outros usuários</p>
+                <p className={styles.fieldHint}>Só você vê. Para corrigir, fale com a gente.</p>
               </div>
 
               <div className={styles.fieldGroup}>
@@ -280,7 +281,7 @@ export function Perfil({ onClose }: Props) {
             </div>
 
             <div className={styles.stickyFooter}>
-              <button className={styles.saveBtn} type="submit" disabled={saving}>
+              <button className={styles.saveBtn} type="submit" disabled={saving || !profile}>
                 {saving ? "Salvando..." : saved ? "Salvo!" : "Salvar perfil"}
               </button>
             </div>
@@ -326,6 +327,9 @@ export function Perfil({ onClose }: Props) {
                     placeholder="Repita a senha" />
                 </div>
               </div>
+
+              <div className={styles.divider} />
+              {user && <PrivacidadeConta userId={user.id} onDeleted={onClose} />}
 
               <button type="button" className={styles.signOutBtn} onClick={handleSignOut}>
                 Sair da conta

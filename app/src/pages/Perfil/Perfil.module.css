@@ -48,7 +48,7 @@
 .stickyFooter {
   padding: 0.75rem 0 1.5rem;
   background: var(--surface-1);
-  border-top: 1px solid rgba(255,255,255,0.07);
+  border-top: 1px solid var(--line-strong);
 }
 
 @keyframes slideUp {
@@ -59,7 +59,7 @@
 .handle {
   width: 40px;
   height: 4px;
-  background: rgba(255,255,255,0.2);
+  background: var(--surface-3);
   border-radius: 2px;
   margin: 0 auto 0.25rem;
   flex-shrink: 0;
@@ -132,12 +132,12 @@
 .userName {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--ink);
 }
 
 .userEmail {
   font-size: 0.8rem;
-  color: rgba(255,255,255,0.4);
+  color: var(--ink-3);
 }
 
 .userNickname {
@@ -149,7 +149,7 @@
 .tabs {
   display: flex;
   gap: 0.5rem;
-  background: rgba(255,255,255,0.05);
+  background: var(--surface-2);
   border-radius: 12px;
   padding: 4px;
 }
@@ -162,7 +162,7 @@
   padding: 0.5rem;
   font-size: 0.9rem;
   font-weight: 600;
-  color: rgba(255,255,255,0.45);
+  color: var(--ink-3);
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
 }
@@ -188,7 +188,7 @@
 .label {
   font-size: 0.75rem;
   font-weight: 600;
-  color: rgba(255,255,255,0.5);
+  color: var(--ink-2);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -197,12 +197,12 @@
   font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
-  color: rgba(255,255,255,0.3);
+  color: var(--ink-3);
 }
 
 .fieldHint {
   font-size: 0.7rem;
-  color: rgba(255,255,255,0.3);
+  color: var(--ink-3);
   margin-top: 2px;
 }
 
@@ -218,20 +218,17 @@
   border-radius: 10px;
   padding: 0.75rem 1rem;
   font-size: 0.95rem;
-  color: #fff;
+  color: var(--ink);
   width: 100%;
   outline: none;
   display: block;
   box-sizing: border-box;
 }
 
-.input:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+.input:disabled { opacity: 1; background: var(--surface-2); color: var(--ink-2); -webkit-text-fill-color: var(--ink-2); cursor: not-allowed; }
 
 .input::placeholder {
-  color: rgba(255,255,255,0.25);
+  color: var(--ink-3);
 }
 
 .error {
@@ -244,7 +241,7 @@
 
 .divider {
   height: 1px;
-  background: rgba(255,255,255,0.08);
+  background: var(--surface-2);
 }
 
 .saveBtn {
@@ -279,4 +276,29 @@
 
 .signOutBtn:hover {
   background: rgba(255,80,80,0.2);
+}
+
+.consent { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; font-size: 0.95rem; color: var(--ink); cursor: pointer; }
+.consent input { flex-shrink: 0; width: 22px; height: 22px; accent-color: var(--sky-deep); }
+.legalLinks { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.legalLinks a { padding: 0.6rem 0; font-size: 0.9rem; font-weight: 600; color: var(--sky); }
+
+.plainBtn,
+.deleteLink,
+.deleteBtn { min-height: 46px; padding: 0 1rem; border-radius: 12px; font: 700 0.95rem var(--font-body); cursor: pointer; }
+.plainBtn { border: 1px solid var(--line-strong); background: transparent; color: var(--ink); }
+.deleteLink { border: 0; background: none; color: var(--danger); }
+.deleteBtn { border: 0; background: #d92d3a; color: #fff; }
+.plainBtn:disabled,
+.deleteBtn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.deleteBox {
+  display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem;
+  border: 1px solid var(--danger); border-radius: 16px; color: var(--ink);
+}
+.deleteBox ul { display: flex; flex-direction: column; gap: 0.5rem; padding-left: 1.1rem; font-size: 0.9rem; line-height: 1.45; color: var(--ink-2); }
+.deleteActions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.confirmInput {
+  min-height: 48px; padding: 0 1rem; border: 1px solid var(--line-strong); border-radius: 12px;
+  background: var(--surface-2); color: var(--ink); font: 700 1rem var(--font-body);
 }

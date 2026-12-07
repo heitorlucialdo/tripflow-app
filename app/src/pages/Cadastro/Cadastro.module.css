@@ -3,7 +3,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0a1628;
+  background: var(--night);
   padding: 1.5rem;
   position: relative;
   overflow: hidden;
@@ -37,7 +37,7 @@
 .title {
   font-size: 1.75rem;
   font-weight: 800;
-  color: #ffffff;
+  color: var(--ink);
   text-align: center;
   margin: 0;
   letter-spacing: -0.3px;
@@ -52,8 +52,8 @@
 
 .inputCard {
   width: 100%;
-  background: #0f2040;
-  border: 1px solid rgba(79, 195, 247, 0.2);
+  background: var(--surface-1);
+  border: 1px solid var(--line-strong);
   border-radius: 14px;
   overflow: hidden;
   transition: border-color 0.2s;
@@ -61,7 +61,7 @@
 }
 
 .inputCard:focus-within {
-  border-color: rgba(79, 195, 247, 0.6);
+  border-color: var(--sky);
 }
 
 .inputCardError {
@@ -76,7 +76,7 @@
 
 .inputDivider {
   height: 1px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--line);
   margin: 0 1rem;
 }
 
@@ -86,7 +86,7 @@
   background: transparent;
   border: none;
   outline: none;
-  color: #ffffff;
+  color: var(--ink);
   font-size: 0.9rem;
 }
 
@@ -107,8 +107,8 @@
 .submitBtn {
   width: 100%;
   padding: 0.9rem;
-  background: linear-gradient(135deg, #1565c0, var(--sky));
-  color: #ffffff;
+  background: var(--gradient);
+  color: #fff;
   border: none;
   border-radius: 14px;
   font-size: 1rem;
@@ -157,3 +157,5 @@
   cursor: pointer;
   padding: 0;
 }
+
+.footer a { color: var(--sky); font-weight: 600; }

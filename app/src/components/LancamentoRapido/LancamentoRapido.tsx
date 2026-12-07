@@ -68,14 +68,14 @@ export function LancamentoRapido({ tripId, onDraft }: Props) {
           </button>
         )}
         <button type="button" className={styles.iconBtn} onClick={() => fileRef.current?.click()}
-          disabled={busy} aria-label="Fotografar a nota">
+          disabled={busy} aria-label="Enviar foto da nota">
           <Icon name="camera" size={20} />
         </button>
-        <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
       </form>
       {voice.listening && <VoicePanel voice={voice} showTranscript />}
       <p className={styles.hint}>
-        {busy ? "Lendo o gasto..." : "Escreva, fale ou fotografe a nota. Você confere antes de salvar."}
+        {busy ? "Lendo o gasto..." : "Escreva, fale ou mande a foto da nota. Você confere antes de salvar."}
       </p>
       {(error || voice.error) && <p className={styles.error}>{error || voice.error}</p>}
     </div>

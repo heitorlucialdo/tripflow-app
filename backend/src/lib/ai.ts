@@ -17,8 +17,8 @@ export const AI_VISION_MODEL = process.env.AI_VISION_MODEL || AI_MODEL;
 
 // A família gpt-6 recusa ferramentas no chat/completions com raciocínio ligado;
 // modelos antigos e locais recusam o próprio parâmetro, então só vai para ela.
-export const toolCallOptions: Pick<OpenAI.Chat.ChatCompletionCreateParams, "reasoning_effort"> =
-  AI_MODEL.startsWith("gpt-6") ? { reasoning_effort: "none" } : {};
+export const toolCallOptions = (model: string): Pick<OpenAI.Chat.ChatCompletionCreateParams, "reasoning_effort"> =>
+  model.startsWith("gpt-6") ? { reasoning_effort: "none" } : {};
 
 // Modelos locais costumam aceitar json_schema, mas alguns só json_object.
 export const AI_STRICT_JSON = process.env.AI_STRICT_JSON !== "false";

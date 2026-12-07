@@ -32,7 +32,7 @@ export function BoasVindas({ name, onCreate }: Props) {
 
       <ol className={styles.steps}>
         <li><strong>Crie a viagem</strong><span>destino e datas</span></li>
-        <li><strong>Chame o grupo</strong><span>um link no WhatsApp, sem cadastro para quem recebe</span></li>
+        <li><strong>Chame o grupo</strong><span>um link no WhatsApp</span></li>
         <li><strong>Planejem e dividam</strong><span>roteiro com IA, gastos e Pix</span></li>
       </ol>
     </section>

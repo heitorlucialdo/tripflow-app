@@ -1,6 +1,8 @@
 // Pix "copia e cola" estático (BR Code / EMV-MPM), conforme o Manual do BR Code do Banco Central.
 // Não passa por nenhum intermediário: o valor vai direto para a chave de quem recebe.
 
+import { isValidCpf } from "./cpf";
+
 function field(id: string, value: string): string {
   return id + value.length.toString().padStart(2, "0") + value;
 }
@@ -42,18 +44,6 @@ export function detectPixKeyType(raw: string): PixKeyType | null {
   if (digits.length === 11) return isValidCpf(digits) ? "cpf" : "phone";
   if (digits.length === 10) return "phone";
   return null;
-}
-
-function isValidCpf(digits: string): boolean {
-  if (/^(\d)\1{10}$/.test(digits)) return false;
-  const nums = digits.split("").map(Number);
-  for (const len of [9, 10]) {
-    let sum = 0;
-    for (let i = 0; i < len; i++) sum += nums[i] * (len + 1 - i);
-    const check = ((sum * 10) % 11) % 10;
-    if (check !== nums[len]) return false;
-  }
-  return true;
 }
 
 // Telefone precisa ir como +55DDDNUMERO; CPF/CNPJ só com dígitos.

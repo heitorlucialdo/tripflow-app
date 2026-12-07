@@ -94,7 +94,11 @@
   color: var(--ink);
 }
 
-.choices .cancel { color: var(--ink-3); }
+.choices .cancel { color: var(--ink-2); }
+.choices .startBtn { border: none; background: var(--gradient); color: #fff; }
+
+.consent { display: flex; flex-direction: column; gap: 0.7rem; color: var(--ink); }
+.consent ul { display: flex; flex-direction: column; gap: 0.35rem; padding-left: 1.1rem; font-size: 0.9rem; line-height: 1.45; color: var(--ink-2); }
 
 .error {
   margin: 0;

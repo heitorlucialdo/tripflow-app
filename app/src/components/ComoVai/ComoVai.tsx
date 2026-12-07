@@ -52,7 +52,7 @@ export function ComoVai({ onClose, onGo, onOpenViagens }: {
 
 function Resumo({ trip, onClose, onGo }: { trip: Trip; onClose: () => void; onGo: (d: Destino) => void }) {
   const { user } = useAuth();
-  const { members } = useTrip();
+  const { members, formerMembers } = useTrip();
   const me = user?.id ?? "";
   const today = toDayString(new Date());
 
@@ -84,7 +84,7 @@ function Resumo({ trip, onClose, onGo }: { trip: Trip; onClose: () => void; onGo
   }, [members, expenses.rows, settlements.rows, budget.rows, itinerary.rows, me, today]);
 
   const nome = (id: string) => {
-    const m = members.find(x => x.user_id === id);
+    const m = [...members, ...formerMembers].find(x => x.user_id === id);
     return m ? memberLabel(m) : "alguém";
   };
 

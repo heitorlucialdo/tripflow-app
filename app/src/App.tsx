@@ -26,6 +26,10 @@ import { EstiloRoteiro } from "./components/EstiloRoteiro/EstiloRoteiro";
 import { AssistenteRoteiro } from "./components/AssistenteRoteiro/AssistenteRoteiro";
 import { Sheet } from "./components/Sheet/Sheet";
 import { Viagens } from "./pages/Viagens/Viagens";
+import { Aceite } from "./pages/Aceite/Aceite";
+import aceiteStyles from "./pages/Aceite/Aceite.module.css";
+import { Legal } from "./pages/Legal/Legal";
+import { useOnboarding } from "./hooks/useOnboarding";
 import { Convite } from "./pages/Convite/Convite";
 import { ComoVai } from "./components/ComoVai/ComoVai";
 import { Assistente } from "./components/Assistente/Assistente";
@@ -55,7 +59,8 @@ export default function App() {
   const [showViagens, setShowViagens] = useState(false);
   const [showComoVai, setShowComoVai] = useState(false);
   const [showAssistente, setShowAssistente] = useState(false);
-  const { user, loading }             = useAuth();
+  const { user, loading, signOut }    = useAuth();
+  const onboarding                    = useOnboarding(user?.id ?? null);
   const [showNova, setShowNova]       = useState(false);
   const [showEstilo, setShowEstilo]   = useState(false);
   const [showAjuste, setShowAjuste]   = useState(false);
@@ -81,13 +86,37 @@ export default function App() {
     setTab(t);
   }, []);
 
+  if (location.pathname === "/termos")      return <Legal doc="termos" />;
+  if (location.pathname === "/privacidade") return <Legal doc="privacidade" />;
+
   if (showSplash) return <SplashScreen onFinish={handleSplashFinish} />;
 
   // Espera as viagens carregarem para não piscar a demo antes da viagem real.
-  if (loading || (user && tripsLoading)) return (
-    <div style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", background: "#060b1c" }}>
-      <div style={{ width: 32, height: 32, border: "3px solid #18233f", borderTopColor: "#3dd9ff", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+  if (loading || (user && (tripsLoading || onboarding.step === "loading"))) return (
+    <div style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--night)" }}>
+      <div style={{ width: 32, height: 32, border: "3px solid var(--line-strong)", borderTopColor: "var(--sky)", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
     </div>
+  );
+
+  // Vale também para quem chega por convite: ninguém entra numa viagem sem aceitar os termos.
+  if (user && onboarding.step === "error") return (
+    <main className={aceiteStyles.screen}>
+      <div className={aceiteStyles.retry}>
+        <p>Não foi possível carregar sua conta. Confira a internet e tente de novo.</p>
+        <button type="button" className={aceiteStyles.cta} onClick={onboarding.refresh}>Tentar de novo</button>
+        <button type="button" className={aceiteStyles.leave} onClick={signOut}>Sair da conta</button>
+      </div>
+    </main>
+  );
+  if (user && (onboarding.step === "terms" || onboarding.step === "identity")) return (
+    <Aceite
+      key={user.id}
+      name={(user.user_metadata?.full_name as string | undefined) ?? null}
+      email={user.email ?? ""}
+      step={onboarding.step}
+      onSaved={onboarding.refresh}
+      onSignOut={signOut}
+    />
   );
 
   if (isInvite) return (

@@ -13,12 +13,28 @@ async function redisCmd(cmd: unknown[]): Promise<unknown> {
   return json.result;
 }
 
+// Sem Upstash, guarda na memória do processo: some ao reiniciar, mas já poupa cota de API.
+const MEMORY_MAX = 500;
+const memory = new Map<string, { value: string; expiresAt: number }>();
+
 export const redis = {
   available,
   async get(key: string): Promise<string | null> {
+    if (!available) {
+      const hit = memory.get(key);
+      if (hit && hit.expiresAt > Date.now()) return hit.value;
+      memory.delete(key);
+      return null;
+    }
     return (await redisCmd(["GET", key])) as string | null;
   },
   async set(key: string, value: string, ttlSeconds: number): Promise<void> {
+    if (!available) {
+      const oldest = memory.keys().next().value;
+      if (memory.size >= MEMORY_MAX && oldest !== undefined) memory.delete(oldest);
+      memory.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
+      return;
+    }
     await redisCmd(["SET", key, value, "EX", ttlSeconds]);
   },
 };

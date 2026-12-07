@@ -11,15 +11,16 @@ export interface Profile {
   pix_key: string | null;
   phone: string | null;
   cpf: string | null;
+  birth_date: string | null;
   emergency_email: string | null;
 }
 
 type PublicFields  = Pick<Profile, "name" | "avatar_url" | "nickname" | "pix_key">;
-type PrivateFields = Pick<Profile, "phone" | "cpf" | "emergency_email">;
+type PrivateFields = Pick<Profile, "phone" | "emergency_email">;
 type EditableFields = Partial<PublicFields & PrivateFields>;
 
 // CPF, telefone e contato de emergência ficam em profiles_private, que só o
-// dono lê; profiles é visível para todos os membros das viagens.
+// dono lê (CPF e nascimento só são gravados pela função save_identity); profiles é visível para todos os membros das viagens.
 export function useProfile() {
   const { user } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -30,13 +31,14 @@ export function useProfile() {
 
     Promise.all([
       supabase.from("profiles").select("id, name, avatar_url, email, nickname, pix_key").eq("id", user.id).single(),
-      supabase.from("profiles_private").select("phone, cpf, emergency_email").eq("id", user.id).maybeSingle(),
+      supabase.from("profiles_private").select("phone, cpf, birth_date, emergency_email").eq("id", user.id).maybeSingle(),
     ]).then(([pub, priv]) => {
       if (pub.data) {
         setProfile({
           ...pub.data,
           phone:           priv.data?.phone ?? null,
           cpf:             priv.data?.cpf ?? null,
+          birth_date:      priv.data?.birth_date ?? null,
           emergency_email: priv.data?.emergency_email ?? null,
         });
       }
@@ -47,9 +49,9 @@ export function useProfile() {
   async function saveProfile(fields: EditableFields) {
     if (!user) return;
 
-    const { phone, cpf, emergency_email, ...publicFields } = fields;
+    const { phone, emergency_email, ...publicFields } = fields;
     const privateFields: Partial<PrivateFields> = Object.fromEntries(
-      Object.entries({ phone, cpf, emergency_email }).filter(([, v]) => v !== undefined),
+      Object.entries({ phone, emergency_email }).filter(([, v]) => v !== undefined),
     );
 
     if (Object.keys(publicFields).length > 0) {

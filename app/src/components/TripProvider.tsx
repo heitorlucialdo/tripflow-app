@@ -21,7 +21,7 @@ function writeActive(id: string | null) {
 interface MemberRow {
   user_id: string;
   role: "admin" | "member";
-  profiles: { name: string; nickname: string | null; avatar_url: string | null; pix_key: string | null } | null;
+  profiles: { name: string; nickname: string | null; avatar_url: string | null; pix_key: string | null; deleted_at: string | null } | null;
 }
 
 export function TripProvider({ children }: { children: ReactNode }) {
@@ -29,6 +29,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const [trips, setTrips]       = useState<Trip[]>([]);
   const [activeId, setActiveId] = useState<string | null>(readActive);
   const [members, setMembers]   = useState<TripMember[]>([]);
+  const [formerMembers, setFormer] = useState<TripMember[]>([]);
   const [loading, setLoading]   = useState(true);
 
   const reloadTrips = useCallback(async () => {
@@ -52,22 +53,24 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const loadMembers = useCallback(async (tripId: string) => {
     const { data } = await supabase
       .from("trip_members")
-      .select("user_id, role, profiles(name, nickname, avatar_url, pix_key)")
+      .select("user_id, role, profiles(name, nickname, avatar_url, pix_key, deleted_at)")
       .eq("trip_id", tripId)
       .order("joined_at");
     const rows = (data ?? []) as unknown as MemberRow[];
-    setMembers(rows.map(r => ({
+    const toMember = (r: MemberRow): TripMember => ({
       user_id:    r.user_id,
       role:       r.role,
       name:       r.profiles?.name ?? "Viajante",
       nickname:   r.profiles?.nickname ?? null,
       avatar_url: r.profiles?.avatar_url ?? null,
       pix_key:    r.profiles?.pix_key ?? null,
-    })));
+    });
+    setMembers(rows.filter(r => !r.profiles?.deleted_at).map(toMember));
+    setFormer(rows.filter(r => r.profiles?.deleted_at).map(toMember));
   }, []);
 
   useEffect(() => {
-    if (!activeTrip) { setMembers([]); return; }
+    if (!activeTrip) { setMembers([]); setFormer([]); return; }
     const tripId = activeTrip.id;
     loadMembers(tripId);
 
@@ -106,8 +109,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const isAdmin = Boolean(user && members.some(m => m.user_id === user.id && m.role === "admin"));
 
   const value = useMemo(() => ({
-    trips, activeTrip, members, isAdmin, loading, selectTrip, createTrip, updateTrip, reloadTrips,
-  }), [trips, activeTrip, members, isAdmin, loading, selectTrip, createTrip, updateTrip, reloadTrips]);
+    trips, activeTrip, members, formerMembers, isAdmin, loading, selectTrip, createTrip, updateTrip, reloadTrips,
+  }), [trips, activeTrip, members, formerMembers, isAdmin, loading, selectTrip, createTrip, updateTrip, reloadTrips]);
 
   return <TripContext.Provider value={value}>{children}</TripContext.Provider>;
 }

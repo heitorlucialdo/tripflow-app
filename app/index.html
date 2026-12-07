@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#060b1c" />
+    <meta name="theme-color" content="#F3F6FD" />
     <meta name="description" content="TripFlow — roteiro, gastos, fotos e grupo da sua viagem em um só lugar." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -12,7 +12,15 @@
     <meta name="apple-mobile-web-app-title" content="TripFlow" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>TripFlow</title>
-    <style>html{background:#060b1c}</style>
+    <script>
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem("tripflow-theme"); } catch (e) {}
+        var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+    <style>html{background:#F3F6FD}html[data-theme="dark"]{background:#0A0E1A}</style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112..125,700;112..125,800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />

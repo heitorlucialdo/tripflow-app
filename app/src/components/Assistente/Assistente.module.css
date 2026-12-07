@@ -189,3 +189,51 @@
   line-height: 1.45;
 }
 .liveMsg p { margin: 0; white-space: pre-wrap; }
+
+.attachedImage {
+  display: block;
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 10px;
+  margin-bottom: 0.4rem;
+}
+
+.attachedDoc {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  margin-bottom: 0.25rem;
+}
+
+.deletion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-1);
+}
+
+.deletionLabel { font-weight: 700; overflow-wrap: anywhere; }
+.deletionDone { font-size: 0.85rem; color: var(--ink-3); }
+.deletionActions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+
+.keepBtn,
+.deleteBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.keepBtn { border: 1px solid var(--line-strong); background: transparent; color: var(--ink); }
+.deleteBtn { border: none; background: #d92d3a; color: #fff; }
+.keepBtn:disabled,
+.deleteBtn:disabled { opacity: 0.5; cursor: not-allowed; }

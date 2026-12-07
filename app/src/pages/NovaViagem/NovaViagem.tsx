@@ -195,13 +195,14 @@ export function NovaViagem({ onClose, onDone }: Props) {
   const qIndex = QUESTIONS.indexOf(step);
   const progress = qIndex >= 0 ? (qIndex + 1) / QUESTIONS.length : 1;
 
-  // Primeiro tenta achar a cidade pelo GPS; quem negar digita
+  // Só com o toque da pessoa. Duas casas decimais (cerca de 1 km) bastam para achar a cidade e
+  // evitam mandar o endereço exato ao serviço de mapas e gravá-lo na viagem, que o grupo vê.
   function locate() {
     if (!("geolocation" in navigator)) { setGeoError("Seu aparelho não informa a localização. Busque sua cidade."); return; }
     setLocating(true); setGeoError(null);
     navigator.geolocation.getCurrentPosition(
       async pos => {
-        try { setOrigin(await reverseGeocode(pos.coords.latitude, pos.coords.longitude)); }
+        try { setOrigin(await reverseGeocode(Number(pos.coords.latitude.toFixed(2)), Number(pos.coords.longitude.toFixed(2)))); }
         catch { setGeoError("Não conseguimos identificar sua cidade. Busque abaixo."); }
         finally { setLocating(false); }
       },
@@ -212,8 +213,6 @@ export function NovaViagem({ onClose, onDone }: Props) {
       { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 },
     );
   }
-
-  useEffect(() => { locate(); }, []);
 
   useEffect(() => {
     if (destination) cityPhoto(destination.name).then(setPhoto);
@@ -370,7 +369,7 @@ export function NovaViagem({ onClose, onDone }: Props) {
         )}
         <button type="button" className={styles.option} data-action onClick={locate} disabled={locating}>
           <span className={styles.tile} data-tone="sky">🧭</span>
-          <span className={styles.optionText}><strong>{locating ? "Localizando..." : "Usar minha localização"}</strong><small>Mais rápido, sem digitar</small></span>
+          <span className={styles.optionText}><strong>{locating ? "Localizando..." : "Usar minha localização"}</strong><small>Só para achar sua cidade</small></span>
         </button>
         {geoError && <p className={styles.muted}>{geoError}</p>}
         <form className={styles.search} onSubmit={e => { e.preventDefault(); search(query); }}>

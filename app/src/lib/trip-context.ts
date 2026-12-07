@@ -51,6 +51,8 @@ export interface TripContextValue {
   trips: Trip[];
   activeTrip: Trip | null;
   members: TripMember[];
+  // Excluíram a conta, mas ainda aparecem nos gastos do grupo
+  formerMembers: TripMember[];
   isAdmin: boolean;
   loading: boolean;
   // true só quando a pessoa escolheu ver a viagem de exemplo
