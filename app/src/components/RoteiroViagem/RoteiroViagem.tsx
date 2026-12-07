@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Icon, type IconName } from "../Icon";
 import type { ItemCategory } from "../../lib/api";
 import { useTripRows } from "../../hooks/useTripRows";
 import { useExpandable } from "../../hooks/useExpandable";
-import { COST_PRICE, placeDetails, type CostLevel, type PlaceDetails } from "../../lib/places";
+import { COST_PRICE, geocode, placeDetails, type CostLevel, type GeoResult, type PlaceDetails } from "../../lib/places";
+import { directionsUrl, formatKm, formatMin, type Leg } from "../../lib/rotas";
+import { useDayRoute } from "../../hooks/useDayRoute";
 import { supabase } from "../../lib/supabase";
 import { formatDay, tripDays, toDayString, type Trip } from "../../lib/trip-context";
 import styles from "./RoteiroViagem.module.css";
@@ -149,23 +151,25 @@ function ItemCard({ item, city, first, last, days, onMove, onChangeDay, onRemove
   );
 }
 
-interface Place {
-  display_name: string;
-  lat: string;
-  lon: string;
+type LocatedItem = ItineraryItem & { lat: number; lng: number };
+const hasPlace = (i: ItineraryItem): i is LocatedItem => i.lat !== null && i.lng !== null;
+
+function LegRow({ from, to, leg }: { from: LocatedItem; to: LocatedItem; leg: Leg | null | undefined }) {
+  if (leg === undefined) return <li className={styles.leg}><span>Calculando caminho...</span></li>;
+  return (
+    <li className={styles.leg}>
+      <a href={directionsUrl(from, to, leg?.mode ?? "carro")} target="_blank" rel="noopener noreferrer"
+        aria-label={`Abrir caminho de ${from.title} até ${to.title}`}>
+        {leg
+          ? <>{leg.mode === "pe" ? "🚶" : "🚗"} <b>{formatMin(leg.min)}</b> {leg.mode === "pe" ? "a pé" : "de carro"} · {formatKm(leg.km)}</>
+          : "Ver caminho no Google Maps"}
+      </a>
+    </li>
+  );
 }
 
 function sortItems(items: ItineraryItem[]): ItineraryItem[] {
   return [...items].sort((a, b) => a.position - b.position || (a.start_time ?? "").localeCompare(b.start_time ?? ""));
-}
-
-// Busca gratuita do OpenStreetMap; só roda quando a pessoa toca em "Buscar",
-// para respeitar o limite de 1 consulta por segundo do serviço.
-async function searchPlaces(query: string): Promise<Place[]> {
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=pt-BR&q=${encodeURIComponent(query)}`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("busca");
-  return await res.json() as Place[];
 }
 
 export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => void }) {
@@ -180,12 +184,14 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
   const [title, setTitle]       = useState("");
   const [time, setTime]         = useState("");
   const [notes, setNotes]       = useState("");
-  const [place, setPlace]       = useState<Place | null>(null);
-  const [results, setResults]   = useState<Place[]>([]);
+  const [place, setPlace]       = useState<GeoResult | null>(null);
+  const [results, setResults]   = useState<GeoResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [error, setError]       = useState<string | null>(null);
 
   const items = sortItems(rows.filter(r => r.day === day));
+  const stops = items.filter(hasPlace);
+  const { legs, total } = useDayRoute(stops);
   const countByDay = (d: string) => rows.filter(r => r.day === d).length;
 
   function resetForm() {
@@ -196,7 +202,9 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
     if (!title.trim()) return;
     setSearching(true); setError(null);
     try {
-      const found = await searchPlaces(`${title.trim()}, ${trip.destination}`);
+      const near = trip.destination_lat !== null && trip.destination_lng !== null
+        ? { lat: trip.destination_lat, lng: trip.destination_lng } : undefined;
+      const found = await geocode(`${title.trim()}, ${trip.destination}`, near);
       setResults(found);
       if (found.length === 0) setError("Nenhum lugar encontrado. Você pode salvar só com o nome.");
     } catch {
@@ -218,9 +226,9 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
       title: title.trim(),
       start_time: time || null,
       notes: notes.trim() || null,
-      address: place?.display_name ?? null,
-      lat: place ? Number(place.lat) : null,
-      lng: place ? Number(place.lon) : null,
+      address: place?.label ?? null,
+      lat: place?.lat ?? null,
+      lng: place?.lng ?? null,
     });
     if (err) { setError("Não foi possível adicionar."); return; }
     resetForm();
@@ -283,20 +291,32 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
         <p className={styles.empty}>Nada planejado para este dia ainda. Qualquer pessoa do grupo pode adicionar.</p>
       )}
 
+      {total && (
+        <p className={styles.routeTotal}>
+          Deslocamento do dia: <b>{formatMin(total.min)}</b> · {formatKm(total.km)}
+          {stops.length < items.length && <span>Sem contar {items.length - stops.length === 1 ? "1 passeio" : `${items.length - stops.length} passeios`} sem local no mapa.</span>}
+        </p>
+      )}
+
       <ol className={styles.list}>
-        {items.map((item, idx) => (
-          <ItemCard
-            key={item.id}
-            item={item}
-            city={trip.destination}
-            first={idx === 0}
-            last={idx === items.length - 1}
-            days={days}
-            onMove={(dir) => move(item, dir)}
-            onChangeDay={(d) => changeDay(item, d)}
-            onRemove={() => remove(item)}
-          />
-        ))}
+        {items.map((item, idx) => {
+          const stop = stops.findIndex(s => s.id === item.id);
+          return (
+            <Fragment key={item.id}>
+              {stop > 0 && <LegRow from={stops[stop - 1]} to={stops[stop]} leg={legs[stop - 1]} />}
+              <ItemCard
+                item={item}
+                city={trip.destination}
+                first={idx === 0}
+                last={idx === items.length - 1}
+                days={days}
+                onMove={(dir) => move(item, dir)}
+                onChangeDay={(d) => changeDay(item, d)}
+                onRemove={() => remove(item)}
+              />
+            </Fragment>
+          );
+        })}
       </ol>
 
       {adding ? (
@@ -312,15 +332,15 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
           {results.length > 0 && !place && (
             <ul className={styles.results}>
               {results.map(r => (
-                <li key={`${r.lat},${r.lon}`}>
+                <li key={`${r.lat},${r.lng}`}>
                   <button type="button" className={styles.result} onClick={() => { setPlace(r); setResults([]); }}>
-                    {r.display_name}
+                    {r.label}
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          {place && <p className={styles.picked}><Icon name="pin" size={14} /> {place.display_name}</p>}
+          {place && <p className={styles.picked}><Icon name="pin" size={14} /> {place.label}</p>}
 
           <div className={styles.row}>
             <input className={styles.input} type="time" value={time} onChange={e => setTime(e.target.value)} aria-label="Horário" style={{ maxWidth: 130 }} />
@@ -345,7 +365,7 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
       )}
 
       {error && <p className={styles.error}>{error}</p>}
-      <p className={styles.credit}>Busca de lugares: © OpenStreetMap</p>
+      <p className={styles.credit}>Lugares e rotas: © OpenStreetMap. Tempos sem contar o trânsito.</p>
     </section>
   );
 }

@@ -94,3 +94,7 @@ export function formatDay(day: string, opts: Intl.DateTimeFormatOptions = { day:
 
 // Guarda o convite enquanto a pessoa faz login em outra tela.
 export const PENDING_INVITE_KEY = "tripflow-pending-invite";
+
+export function readPendingInvite(): string | null {
+  try { return sessionStorage.getItem(PENDING_INVITE_KEY); } catch { return null; }
+}

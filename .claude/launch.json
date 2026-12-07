@@ -25,6 +25,16 @@
       "env": {
         "VITE_SKIP_LOGIN": "true"
       }
+    },
+    {
+      "name": "tripflow-backend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3001,
+      "cwd": "backend"
     }
   ]
 }

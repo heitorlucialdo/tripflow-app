@@ -31,16 +31,6 @@ async function dbGetAll(): Promise<StoredPhoto[]> {
   });
 }
 
-async function dbAdd(photo: Omit<StoredPhoto, "id">): Promise<number> {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx  = db.transaction(STORE, "readwrite");
-    const req = tx.objectStore(STORE).add(photo);
-    req.onsuccess = () => resolve(req.result as number);
-    req.onerror   = () => reject(req.error);
-  });
-}
-
 async function dbDelete(id: number): Promise<void> {
   const db = await openDB();
   return new Promise((resolve, reject) => {
@@ -51,23 +41,19 @@ async function dbDelete(id: number): Promise<void> {
   });
 }
 
-export function usePhotoStore() {
+// Versões antigas guardavam as fotos só no aparelho; aqui elas são lidas para
+// a pessoa poder mandá-las à galeria do grupo.
+export function useLocalPhotos() {
   const [photos, setPhotos] = useState<StoredPhoto[]>([]);
 
   useEffect(() => {
-    dbGetAll().then(setPhotos).catch(console.error);
+    dbGetAll().then(setPhotos).catch(() => { /* sem IndexedDB não há fotos antigas */ });
   }, []);
 
-  async function addPhoto(dataUrl: string, caption: string) {
-    const takenAt = new Date().toLocaleString("pt-BR");
-    const id = await dbAdd({ dataUrl, caption, takenAt });
-    setPhotos((prev) => [...prev, { id, dataUrl, caption, takenAt }]);
-  }
-
-  async function deletePhoto(id: number) {
+  async function removeLocal(id: number) {
     await dbDelete(id);
     setPhotos((prev) => prev.filter((p) => p.id !== id));
   }
 
-  return { photos, addPhoto, deletePhoto };
+  return { photos, removeLocal };
 }

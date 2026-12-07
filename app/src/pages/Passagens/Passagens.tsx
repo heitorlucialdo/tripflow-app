@@ -77,7 +77,8 @@ export function Passagens() {
       }));
       setSearchedPax(passengers);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 503) setUnavailable(true);
+      // Sem servidor, sem chave ou sem cota: a rota ainda pode ser vista no Google Voos
+      if (err instanceof ApiError && (err.status === 0 || err.status === 429 || err.status >= 500)) setUnavailable(true);
       else setError(err instanceof Error ? err.message : "Erro ao buscar voos.");
     } finally {
       setLoading(false);
@@ -186,10 +187,10 @@ export function Passagens() {
 
       {unavailable && (
         <div className={styles.notice} role="status">
-          <p>A busca dentro do app ainda não está ativada neste servidor.</p>
+          <p>Os preços ainda não aparecem aqui dentro. Veja esta rota no Google Voos, já com as cidades e datas preenchidas.</p>
           {fallbackLink && (
             <a className={styles.link} href={fallbackLink} target="_blank" rel="noopener noreferrer">
-              Pesquisar esta rota no Google Voos
+              Ver voos e preços no Google Voos
             </a>
           )}
         </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
+import { readPendingInvite } from "../lib/trip-context";
 
 export function useAuth() {
   const [user, setUser]       = useState<User | null>(null);
@@ -33,10 +34,15 @@ export function useAuth() {
   }
 
   async function signUpWithEmail(email: string, password: string, name: string) {
+    // O link de confirmação abre em outra aba, sem o sessionStorage: o convite precisa ir na URL
+    const invite = readPendingInvite();
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { full_name: name } },
+      options: {
+        data: { full_name: name },
+        emailRedirectTo: invite ? `${window.location.origin}/convite/${invite}` : window.location.origin,
+      },
     });
     if (error) throw error;
   }

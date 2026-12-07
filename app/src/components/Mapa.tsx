@@ -7,6 +7,8 @@ import { formatDay, memberLabel, tripDays, type Trip } from "../lib/trip-context
 import type { ItineraryItem } from "./RoteiroViagem/RoteiroViagem";
 import { CompartilharLocalizacao } from "./CompartilharLocalizacao/CompartilharLocalizacao";
 import { useSharedLocation } from "../hooks/useSharedLocation";
+import { useDayRoute } from "../hooks/useDayRoute";
+import { formatKm, formatMin } from "../lib/rotas";
 
 interface Person {
   id: string;
@@ -61,7 +63,7 @@ function personIcon(label: string, self: boolean) {
 export function Mapa() {
   const { activeTrip } = useTrip();
   const { rows } = useTripRows<ItineraryItem>("itinerary_items", activeTrip?.id ?? null, [
-    { column: "day" }, { column: "position" },
+    { column: "day" }, { column: "position" }, { column: "start_time" },
   ]);
 
   // Memorizado: o mapa reposiciona a câmera sempre que os pins mudam de identidade.
@@ -126,12 +128,16 @@ function MapaView({ pins, dayColors, people = [], myPosition = null, children }:
   const mapRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  const routeLayerRef = useRef<L.LayerGroup | null>(null);
   const peopleLayerRef = useRef<L.LayerGroup | null>(null);
   const selfLayerRef = useRef<L.LayerGroup | null>(null);
   const myPositionRef = useRef(myPosition);
   const centerRef = useRef<() => void>(() => {});
   const [activeDay, setActiveDay] = useState<string | null>(null);
   const [locError, setLocError] = useState<string | null>(null);
+  // Só com um dia escolhido: todos juntos viram um emaranhado de linhas
+  const { legs, total } = useDayRoute(activeDay ? pins.filter(p => p.day === activeDay) : []);
+  const calculating = legs.some(l => l === undefined);
 
   // Centraliza na pessoa. Sem compartilhamento ativo, pede a posição uma vez
   // e só desenha no aparelho dela: nada é enviado ao grupo.
@@ -198,6 +204,7 @@ function MapaView({ pins, dayColors, people = [], myPosition = null, children }:
       maxZoom: 19,
     }).addTo(map);
 
+    routeLayerRef.current = L.layerGroup().addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     peopleLayerRef.current = L.layerGroup().addTo(map);
     selfLayerRef.current = L.layerGroup().addTo(map);
@@ -232,6 +239,18 @@ function MapaView({ pins, dayColors, people = [], myPosition = null, children }:
     }
   }, [activeDay, pins, dayColors]);
 
+  useEffect(() => {
+    const layer = routeLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    const color = (activeDay && dayColors[activeDay]) || "#3dd9ff";
+    legs.forEach(leg => {
+      if (!leg) return;
+      L.polyline(leg.line, { color: "#060b1c", weight: 8, opacity: 0.35, interactive: false }).addTo(layer);
+      L.polyline(leg.line, { color, weight: 5, dashArray: leg.mode === "pe" ? "2 9" : undefined, interactive: false }).addTo(layer);
+    });
+  }, [legs, activeDay, dayColors]);
+
   // Pessoas ficam numa camada própria: atualizar posição não move a câmera.
   useEffect(() => {
     const layer = peopleLayerRef.current;
@@ -246,7 +265,7 @@ function MapaView({ pins, dayColors, people = [], myPosition = null, children }:
     <section className="mapa-section">
       <h2 className="section-title">O roteiro no mapa</h2>
       <p className="galeria-sub" style={{ textAlign: "center" }}>
-        Toque em um dia para filtrar — os números seguem a ordem do roteiro
+        Toque em um dia para ver o caminho entre os passeios
       </p>
 
       <div className="mapa-legend" role="group" aria-label="Filtrar por dia">
@@ -274,6 +293,14 @@ function MapaView({ pins, dayColors, people = [], myPosition = null, children }:
       {pins.length === 0 && (
         <p className="galeria-sub" style={{ textAlign: "center" }}>
           Adicione lugares ao roteiro usando a busca para eles aparecerem aqui.
+        </p>
+      )}
+
+      {legs.length > 0 && (
+        <p className="galeria-sub" role="status" style={{ textAlign: "center" }}>
+          {calculating ? "Calculando o caminho do dia..."
+            : total ? `Deslocamento do dia: ${formatMin(total.min)} · ${formatKm(total.km)} (sem contar o trânsito)`
+            : "Não consegui calcular todo o caminho agora."}
         </p>
       )}
 

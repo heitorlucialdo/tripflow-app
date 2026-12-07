@@ -4,6 +4,7 @@ import sheet from "../../components/Sheet/Sheet.module.css";
 import { Icon } from "../../components/Icon";
 import { useAuth } from "../../hooks/useAuth";
 import { useTrip } from "../../hooks/useTrip";
+import { PHOTO_BUCKET } from "../../hooks/useTripPhotos";
 import { useExpandable } from "../../hooks/useExpandable";
 import { supabase } from "../../lib/supabase";
 import { formatDay, type Trip } from "../../lib/trip-context";
@@ -32,6 +33,17 @@ function TripRow({ trip, active, owner, onPick, onGone }: RowProps) {
   async function confirm() {
     if (!user) return;
     setBusy(true); setError(null);
+    // Apagar a viagem leva a tabela junto, mas não os arquivos; depois dela não há mais permissão para removê-los
+    if (owner) {
+      const { data: photos, error: listErr } = await supabase.from("photos").select("storage_path").eq("trip_id", trip.id);
+      const paths = (photos ?? []).map(p => p.storage_path as string);
+      const { error: fileErr } = paths.length ? await supabase.storage.from(PHOTO_BUCKET).remove(paths) : { error: null };
+      if (listErr || fileErr) {
+        setBusy(false);
+        setError("Não foi possível excluir a viagem. Tente de novo.");
+        return;
+      }
+    }
     const { error: err } = owner
       ? await supabase.from("trips").delete().eq("id", trip.id)
       : await supabase.from("trip_members").delete().eq("trip_id", trip.id).eq("user_id", user.id);
@@ -68,7 +80,7 @@ function TripRow({ trip, active, owner, onPick, onGone }: RowProps) {
         <div className={styles.confirmInner}>
           <p className={styles.warn}>
             {owner
-              ? <>Excluir <b>{trip.name}</b> para todo o grupo? Roteiro, gastos, votos e convites somem e <b>não dá para desfazer</b>.</>
+              ? <>Excluir <b>{trip.name}</b> para todo o grupo? Roteiro, gastos, fotos, votos e convites somem e <b>não dá para desfazer</b>.</>
               : <>Sair de <b>{trip.name}</b>? A viagem continua para o grupo; para voltar você vai precisar de um novo convite.</>}
           </p>
           {error && <p className={sheet.error}>{error}</p>}

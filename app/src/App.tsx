@@ -29,7 +29,7 @@ import { Viagens } from "./pages/Viagens/Viagens";
 import { Convite } from "./pages/Convite/Convite";
 import { ComoVai } from "./components/ComoVai/ComoVai";
 import { Assistente } from "./components/Assistente/Assistente";
-import { PENDING_INVITE_KEY } from "./lib/trip-context";
+import { readPendingInvite } from "./lib/trip-context";
 import { BoasVindas } from "./components/BoasVindas/BoasVindas";
 import "./App.css";
 
@@ -38,10 +38,6 @@ const TABS: Tab[] = ["home", "fotos", "gastos", "mapa", "votacao", "orcamento", 
 function initialTab(): Tab {
   const param = new URLSearchParams(window.location.search).get("tab");
   return TABS.find((t) => t === param) ?? "home";
-}
-
-function readPendingInvite(): string | null {
-  try { return sessionStorage.getItem(PENDING_INVITE_KEY); } catch { return null; }
 }
 
 export default function App() {
@@ -176,7 +172,7 @@ export default function App() {
       {tab === "orcamento" && <div className="tab-page"><Orcamento trip={activeTrip} /></div>}
       {tab === "votacao"   && <Votacao key={activeTrip.id} trip={activeTrip} onOpenRoteiro={() => openTab("home")} />}
       {tab === "passagens" && <div className="tab-page"><Passagens key={activeTrip.id} /></div>}
-      {tab === "fotos"     && <div className="tab-page"><MinhasFotos /></div>}
+      {tab === "fotos"     && <div className="tab-page"><MinhasFotos key={activeTrip.id} trip={activeTrip} /></div>}
 
       <BottomNav tab={tab} setTab={handleTab} onAssistant={() => setShowAssistente(true)} />
       <InstallPrompt />

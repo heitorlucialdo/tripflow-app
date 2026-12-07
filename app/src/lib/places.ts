@@ -76,21 +76,24 @@ async function photon(path: string, params: Record<string, string>): Promise<Pho
 }
 
 async function nominatim<T>(path: string, params: Record<string, string>): Promise<T> {
-  const res = await fetch(`https://nominatim.openstreetmap.org/${path}?` + new URLSearchParams(params).toString());
+  const res = await fetch(`https://nominatim.openstreetmap.org/${path}?` + new URLSearchParams(params).toString(),
+    { signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error("Falha ao buscar endereço");
   return (await res.json()) as T;
 }
 
-export async function geocode(query: string): Promise<GeoResult[]> {
+// near: puxa os resultados para perto da cidade da viagem (ex.: um parque na cidade vizinha)
+export async function geocode(query: string, near?: { lat: number; lng: number }): Promise<GeoResult[]> {
   try {
     const data = await nominatim<NominatimItem[]>("search", {
       format: "jsonv2", limit: "6", countrycodes: "br", addressdetails: "1", "accept-language": "pt-BR", q: query,
     });
-    return data.map((d) => ({ label: d.display_name, name: shortName(d), lat: Number(d.lat), lng: Number(d.lon) }));
-  } catch {
-    const features = await photon("api", { q: query, limit: "12" });
-    return features.filter((f) => f.properties.countrycode === "BR" && f.properties.name).slice(0, 6).map(fromPhoton);
-  }
+    if (data.length) return data.map((d) => ({ label: d.display_name, name: shortName(d), lat: Number(d.lat), lng: Number(d.lon) }));
+  } catch { /* recusado ou fora do ar: segue para o Photon */ }
+  const features = await photon("api", {
+    q: query, limit: "12", ...(near ? { lat: String(near.lat), lon: String(near.lng) } : {}),
+  });
+  return features.filter((f) => f.properties.countrycode === "BR" && f.properties.name).slice(0, 6).map(fromPhoton);
 }
 
 export async function reverseGeocode(lat: number, lng: number): Promise<GeoResult> {

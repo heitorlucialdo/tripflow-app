@@ -1,137 +1,186 @@
-import { useRef, useState } from "react";
-import { usePhotoStore } from "../hooks/usePhotoStore";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "./Icon";
+import { useLocalPhotos } from "../hooks/useLocalPhotos";
+import { useTripPhotos, type TripPhoto } from "../hooks/useTripPhotos";
+import { useTrip } from "../hooks/useTrip";
+import { memberLabel, type Trip } from "../lib/trip-context";
 
-export function MinhasFotos() {
-  const { photos, addPhoto, deletePhoto } = usePhotoStore();
+const message = (err: unknown) => err instanceof Error && err.message !== "imagem"
+  ? err.message
+  : "Não consegui abrir essa imagem. Tente outra foto.";
+
+export function MinhasFotos({ trip }: { trip: Trip }) {
+  const { members, isAdmin } = useTrip();
+  const { photos, urls, loading, error: loadError, me, addPhoto, deletePhoto } = useTripPhotos(trip.id);
+  const local = useLocalPhotos();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [lightbox, setLightbox] = useState<number | null>(null);
-  const [captionDraft, setCaptionDraft] = useState("");
-  const [pendingUrl, setPendingUrl] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<number | null>(null);
+  const [pending, setPending]   = useState<File[]>([]);
+  const [caption, setCaption]   = useState("");
+  const [progress, setProgress] = useState<string | null>(null);
+  const [error, setError]       = useState<string | null>(null);
+  const [openId, setOpenId]     = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      setPendingUrl(reader.result as string);
-      setCaptionDraft("");
-    };
-    reader.readAsDataURL(file);
-    // reset input so same file can be picked again
+  const preview = useMemo(() => pending[0] ? URL.createObjectURL(pending[0]) : null, [pending]);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+
+  const index = photos.findIndex(p => p.id === openId);
+  const open: TripPhoto | undefined = photos[index];
+
+  function author(p: TripPhoto): string {
+    if (p.uploader_id === me) return "Você";
+    const m = members.find(x => x.user_id === p.uploader_id);
+    return m ? memberLabel(m) : "Ex-membro";
+  }
+
+  function show(id: string | null) {
+    setOpenId(id);
+    setConfirming(false);
+    setError(null);
+  }
+
+  function step(dir: -1 | 1) {
+    show(photos[(index + dir + photos.length) % photos.length].id);
+  }
+
+  function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    setPending(Array.from(e.target.files ?? []));
+    setCaption("");
+    setError(null);
+    // Permite escolher o mesmo arquivo de novo
     e.target.value = "";
   }
 
-  async function confirmAdd() {
-    if (!pendingUrl) return;
-    await addPhoto(pendingUrl, captionDraft.trim() || "Sem legenda");
-    setPendingUrl(null);
+  async function send() {
+    const files = pending;
+    setError(null);
+    for (const [i, file] of files.entries()) {
+      setProgress(files.length > 1 ? `Enviando ${i + 1} de ${files.length}...` : "Enviando...");
+      try {
+        await addPhoto(file, caption);
+      } catch (err) {
+        // As que já subiram saem da fila, para tentar de novo só as que faltam
+        setPending(files.slice(i));
+        setError(message(err));
+        setProgress(null);
+        return;
+      }
+    }
+    setPending([]);
+    setProgress(null);
   }
 
-  function prev() {
-    setLightbox((i) => (i === null ? null : (i - 1 + photos.length) % photos.length));
+  async function sendLocal() {
+    setError(null);
+    const list = local.photos;
+    for (const [i, p] of list.entries()) {
+      setProgress(`Enviando ${i + 1} de ${list.length}...`);
+      try {
+        const blob = await (await fetch(p.dataUrl)).blob();
+        await addPhoto(new File([blob], "foto", { type: blob.type }), p.caption === "Sem legenda" ? "" : p.caption);
+        await local.removeLocal(p.id);
+      } catch (err) {
+        setError(message(err));
+        break;
+      }
+    }
+    setProgress(null);
   }
-  function next() {
-    setLightbox((i) => (i === null ? null : (i + 1) % photos.length));
+
+  async function remove(photo: TripPhoto) {
+    if (!confirming) { setConfirming(true); return; }
+    const next = photos.length > 1 ? photos[(index + 1) % photos.length].id : null;
+    setDeleting(true);
+    try {
+      await deletePhoto(photo);
+      show(next);
+    } catch (err) {
+      setError(message(err));
+      setConfirming(false);
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
     <section className="minhasfotos-section">
       <h2 className="section-title">Nossas fotos</h2>
-      <p className="galeria-sub">Fotos tiradas por vocês durante a viagem — salvas no seu celular</p>
+      <p className="galeria-sub">Todo mundo da viagem vê e pode enviar. Só o grupo tem acesso.</p>
 
       <div className="minhasfotos-actions">
-        <button className="camera-btn" onClick={() => inputRef.current?.click()}>
-          Tirar / Adicionar foto
+        <button className="camera-btn" onClick={() => inputRef.current?.click()} disabled={progress !== null}>
+          {progress ?? "Adicionar fotos"}
         </button>
-        {/* capture="environment" abre câmera traseira no celular */}
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          style={{ display: "none" }}
-          onChange={handleFileChange}
-        />
+        <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
       </div>
 
-      {/* Preview antes de salvar */}
-      {pendingUrl && (
-        <div className="photo-confirm-overlay" onClick={(e) => { if (e.target === e.currentTarget) setPendingUrl(null); }}>
+      {local.photos.length > 0 && (
+        <div className="minhasfotos-actions">
+          <button className="photo-btn-cancel" onClick={sendLocal} disabled={progress !== null}>
+            Enviar para o grupo {local.photos.length === 1 ? "1 foto salva" : `${local.photos.length} fotos salvas`} só neste aparelho
+          </button>
+        </div>
+      )}
+
+      {(error || loadError) && !open && pending.length === 0 && <p className="galeria-sub" role="alert">{error ?? loadError}</p>}
+
+      {pending.length > 0 && (
+        <div className="photo-confirm-overlay" onClick={e => { if (e.target === e.currentTarget && !progress) setPending([]); }}>
           <div className="photo-confirm-box">
-            <img src={pendingUrl} alt="prévia" className="photo-confirm-img" />
+            {preview && <img src={preview} alt="Prévia" className="photo-confirm-img" />}
+            {pending.length > 1 && <p className="galeria-sub">{pending.length} fotos escolhidas</p>}
             <input
               className="photo-caption-input"
-              placeholder="Legenda (ex: Mureta da Urca 🍺)"
-              value={captionDraft}
-              onChange={(e) => setCaptionDraft(e.target.value)}
-              autoFocus
+              placeholder="Legenda (opcional)"
+              value={caption}
+              maxLength={120}
+              onChange={e => setCaption(e.target.value)}
             />
+            {error && <p className="galeria-sub" role="alert">{error}</p>}
             <div className="photo-confirm-btns">
-              <button className="photo-btn-cancel" onClick={() => setPendingUrl(null)}>Cancelar</button>
-              <button className="photo-btn-save" onClick={confirmAdd}>✓ Salvar foto</button>
+              <button className="photo-btn-cancel" onClick={() => setPending([])} disabled={progress !== null}>Cancelar</button>
+              <button className="photo-btn-save" onClick={send} disabled={progress !== null}>{progress ?? "Enviar"}</button>
             </div>
           </div>
         </div>
       )}
 
       {photos.length === 0 ? (
-        <p className="minhasfotos-empty">
-          Nenhuma foto ainda — clique no botão acima para começar!
-        </p>
+        <p className="minhasfotos-empty">{loading ? "Carregando fotos..." : "Nenhuma foto ainda. Envie a primeira da viagem!"}</p>
       ) : (
         <div className="galeria-grid">
-          {photos.map((photo, i) => (
-            <div
-              key={photo.id}
-              className="galeria-item"
-              onClick={() => setLightbox(i)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => e.key === "Enter" && setLightbox(i)}
-            >
-              <img src={photo.dataUrl} alt={photo.caption} loading="lazy" />
-              <div className="galeria-caption">{photo.caption}</div>
+          {photos.map(p => (
+            <div key={p.id} className="galeria-item" role="button" tabIndex={0}
+              onClick={() => show(p.id)} onKeyDown={e => e.key === "Enter" && show(p.id)}>
+              {urls[p.storage_path] && <img src={urls[p.storage_path]} alt={p.caption ?? `Foto de ${author(p)}`} loading="lazy" />}
+              <div className="galeria-caption">{p.caption ?? author(p)}</div>
             </div>
           ))}
         </div>
       )}
 
-      {/* Lightbox */}
-      {lightbox !== null && photos[lightbox] && (
-        <div
-          className="lightbox-overlay"
-          onClick={(e) => { if (e.target === e.currentTarget) setLightbox(null); }}
-        >
-          <button className="lightbox-close" onClick={() => setLightbox(null)}>✕</button>
-          <button className="lightbox-nav lightbox-prev" onClick={prev}>‹</button>
+      {open && (
+        <div className="lightbox-overlay" onClick={e => { if (e.target === e.currentTarget) show(null); }}>
+          <button className="lightbox-close" onClick={() => show(null)} aria-label="Fechar">✕</button>
+          {photos.length > 1 && <button className="lightbox-nav lightbox-prev" onClick={() => step(-1)} aria-label="Foto anterior">‹</button>}
 
           <div className="lightbox-content">
-            <img src={photos[lightbox].dataUrl} alt={photos[lightbox].caption} />
-            <p className="lightbox-caption">{photos[lightbox].caption}</p>
+            <img src={urls[open.storage_path]} alt={open.caption ?? `Foto de ${author(open)}`} />
+            {open.caption && <p className="lightbox-caption">{open.caption}</p>}
             <span className="lightbox-counter">
-              {lightbox + 1} / {photos.length} &nbsp;·&nbsp; {photos[lightbox].takenAt}
+              {index + 1} / {photos.length} · {author(open)} · {new Date(open.taken_at).toLocaleDateString("pt-BR")}
             </span>
-            <button
-              className="photo-delete-btn"
-              onClick={() => {
-                if (deleting === photos[lightbox].id) {
-                  deletePhoto(photos[lightbox].id);
-                  setLightbox((i) => {
-                    if (i === null) return null;
-                    return photos.length <= 1 ? null : Math.min(i, photos.length - 2);
-                  });
-                  setDeleting(null);
-                } else {
-                  setDeleting(photos[lightbox].id);
-                }
-              }}
-            >
-              {deleting === photos[lightbox].id ? "⚠️ Confirmar exclusão" : "🗑️ Excluir foto"}
-            </button>
+            {error && <p className="lightbox-counter" role="alert">{error}</p>}
+            {(isAdmin || open.uploader_id === me) && (
+              <button className="photo-delete-btn" onClick={() => remove(open)} disabled={deleting}>
+                <Icon name="trash" size={20} />
+                {deleting ? "Excluindo..." : confirming ? "Excluir para todo o grupo?" : "Excluir foto"}
+              </button>
+            )}
           </div>
 
-          <button className="lightbox-nav lightbox-next" onClick={next}>›</button>
+          {photos.length > 1 && <button className="lightbox-nav lightbox-next" onClick={() => step(1)} aria-label="Próxima foto">›</button>}
         </div>
       )}
     </section>

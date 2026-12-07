@@ -3,7 +3,7 @@ import { z } from "zod";
 import type OpenAI from "openai";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { prisma } from "../lib/prisma.js";
-import { ai, aiConfigured, AI_MODEL, AI_VISION_MODEL, jsonFormat, parseJsonContent } from "../lib/ai.js";
+import { ai, aiConfigured, AI_MODEL, AI_VISION_MODEL, jsonFormat, parseJsonContent, toolCallOptions } from "../lib/ai.js";
 
 export const aiRouter = Router();
 
@@ -276,7 +276,7 @@ ${ctx.members.map(m => `- ${m.id}: ${m.label}${m.id === userId ? " (quem está f
       const response = await ai.chat.completions.create({
         model: AI_MODEL,
         messages: chat,
-        ...(lastRound ? {} : { tools, tool_choice: "auto" as const }),
+        ...(lastRound ? {} : { tools, tool_choice: "auto" as const, ...toolCallOptions }),
       });
 
       const msg = response.choices[0]?.message;

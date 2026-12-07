@@ -33,7 +33,6 @@ export function Convite() {
 
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError]     = useState<string | null>(null);
-  const [name, setName]       = useState("");
   const [joining, setJoining] = useState(false);
 
   useEffect(() => {
@@ -64,22 +63,9 @@ export function Convite() {
     try { await accept(); } catch (e) { setError(e instanceof Error ? e.message : "Erro ao entrar."); setJoining(false); }
   }
 
-  async function joinAsGuest(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim()) return;
-    setJoining(true); setError(null);
-    const { error: err } = await supabase.auth.signInAnonymously({ options: { data: { full_name: name.trim() } } });
-    if (err) {
-      setError("Entrada sem conta indisponível no momento. Use \"Já tenho conta\".");
-      setJoining(false);
-      return;
-    }
-    try { await accept(); } catch (e2) { setError(e2 instanceof Error ? e2.message : "Erro ao entrar."); setJoining(false); }
-  }
-
-  function goToLogin() {
+  function goToAuth(path: "/cadastro" | "/login") {
     try { sessionStorage.setItem(PENDING_INVITE_KEY, token); } catch { /* armazenamento indisponível */ }
-    navigate("/login");
+    navigate(path);
   }
 
   return (
@@ -115,19 +101,9 @@ export function Convite() {
             </button>
           ) : (
             <>
-              <form className={styles.form} onSubmit={joinAsGuest}>
-                <label className={styles.label}>
-                  Como o grupo te chama?
-                  <input className={styles.input} value={name} onChange={e => setName(e.target.value)}
-                    placeholder="Seu nome ou apelido" maxLength={40} autoFocus />
-                </label>
-                <button className={styles.primaryBtn} type="submit" disabled={!name.trim() || joining}>
-                  {joining ? "Entrando..." : "Entrar sem criar conta"}
-                </button>
-              </form>
-              <button className={styles.secondaryBtn} onClick={goToLogin} disabled={joining}>
-                Já tenho conta
-              </button>
+              <p className={styles.hint}>Para entrar na viagem, crie sua conta. Depois você volta direto para este convite.</p>
+              <button className={styles.primaryBtn} onClick={() => goToAuth("/cadastro")}>Criar conta</button>
+              <button className={styles.secondaryBtn} onClick={() => goToAuth("/login")}>Já tenho conta</button>
             </>
           )
         )}

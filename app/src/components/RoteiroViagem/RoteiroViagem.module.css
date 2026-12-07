@@ -433,3 +433,20 @@
   border-radius: 999px;
 }
 .itemMain .itemTitle { font-size: 1rem; line-height: 1.25; }
+
+/* Caminho entre um passeio e o próximo */
+.leg { display: flex; padding-left: 2.1rem; font-size: 0.82rem; color: var(--ink-2); }
+.leg > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  padding-left: 1rem;
+  border-left: 2px dashed var(--line-strong);
+  color: inherit;
+  text-decoration: none;
+}
+.leg b { color: var(--ink); }
+.leg a:hover { color: var(--sky); }
+.routeTotal { margin: 0; padding: 0.7rem 0.9rem; border-radius: var(--radius-md); background: var(--sky-soft); color: var(--ink); font-size: 0.88rem; }
+.routeTotal span { display: block; margin-top: 0.15rem; font-size: 0.78rem; color: var(--ink-2); }
