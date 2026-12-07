@@ -141,7 +141,7 @@ function VoteCard({ item, featured = false, members, votes, userId, alternatives
       </div>
 
       <div className={styles.body}>
-        <span className={styles.tags}><b data-cat={item.category}>{info.label}</b> · {costLabel(item.cost_level)}</span>
+        <span className={styles.tags}><b data-cat={item.category}>{info.label}</b> · {costLabel(item)}</span>
         <h3 className={styles.itemTitle}>{item.title}</h3>
         {featured && item.notes && <p className={styles.notes}>{item.notes}</p>}
 

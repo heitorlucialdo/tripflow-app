@@ -5,6 +5,7 @@ import OpenAI from "openai";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { prisma } from "../lib/prisma.js";
 import { ai, aiConfigured, AI_MODEL, AI_VISION_MODEL, jsonFormat, parseJsonContent, toolCallOptions } from "../lib/ai.js";
+import { priceInReais } from "../services/trip-estimate.js";
 import { loadTripContext, tripDayList, notConfigured, isoDay } from "./ai.js";
 
 export const itineraryRouter = Router();
@@ -31,6 +32,7 @@ const candidateSchema = z.object({
   description: z.string().max(300).optional(),
   rating:   z.number().min(0).max(5).optional(),
   reviews:  z.number().int().min(0).optional(),
+  price:    z.string().max(60).optional(),
 });
 type Candidate = z.infer<typeof candidateSchema>;
 
@@ -88,6 +90,7 @@ function toItem(a: ActivityRaw, days: string[], candidates: Candidate[]) {
     lat: hit?.lat ?? null,
     lng: hit?.lng ?? null,
     imageUrl: hit?.image ?? null,
+    price: priceInReais(hit?.price),
   };
 }
 
@@ -309,6 +312,7 @@ itineraryRouter.post("/generate", requireAuth, async (req, res, next) => {
           lng: it.lng,
           category: it.category,
           costLevel: it.costLevel,
+          pricePerPerson: it.price,
           durationMin: it.durationMin,
           imageUrl: it.imageUrl,
           createdBy: userId,
@@ -446,6 +450,7 @@ const draftSchema = z.object({
   lat:         z.number().nullable(),
   lng:         z.number().nullable(),
   imageUrl:    z.string().url().max(500).nullable(),
+  price:       z.number().min(0).max(100_000).nullable().default(null),
 });
 
 const applySchema = z.object({
@@ -467,7 +472,7 @@ itineraryRouter.post("/apply", requireAuth, async (req, res, next) => {
     if (!ctx) { res.status(403).json({ error: "Acesso negado a esta viagem." }); return; }
 
     const days = new Set(tripDayList(ctx.trip));
-    const owned = new Set((await prisma.itineraryItem.findMany({ where: { tripId: trip_id }, select: { id: true } })).map(i => i.id));
+    const owned = new Map((await prisma.itineraryItem.findMany({ where: { tripId: trip_id }, select: { id: true, title: true } })).map(i => [i.id, i.title]));
 
     const data = (it: z.infer<typeof draftSchema>) => ({
       day: new Date(`${it.day}T00:00:00Z`),
@@ -486,12 +491,13 @@ itineraryRouter.post("/apply", requireAuth, async (req, res, next) => {
     await prisma.$transaction(ops.flatMap(op => {
       if (!days.has(op.item.day)) return [];
       if (op.type === "adicionar") {
-        return [prisma.itineraryItem.create({ data: { ...data(op.item), tripId: trip_id, position: 99, createdBy: userId } })];
+        return [prisma.itineraryItem.create({ data: { ...data(op.item), pricePerPerson: op.item.price, tripId: trip_id, position: 99, createdBy: userId } })];
       }
       if (!op.item_id || !owned.has(op.item_id)) return [];
+      // Só mudou o horário ou o dia: o preço que o grupo gravou continua valendo
       return op.type === "remover"
         ? [prisma.itineraryItem.delete({ where: { id: op.item_id } })]
-        : [prisma.itineraryItem.update({ where: { id: op.item_id }, data: data(op.item) })];
+        : [prisma.itineraryItem.update({ where: { id: op.item_id }, data: { ...data(op.item), ...(owned.get(op.item_id) === op.item.title ? {} : { pricePerPerson: op.item.price }) } })];
     }));
 
     // Reordena cada dia pelo horário para o primeiro passeio ficar sempre em cima

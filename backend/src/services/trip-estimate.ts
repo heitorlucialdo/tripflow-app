@@ -1,4 +1,4 @@
-// Quanto a viagem deve custar, por pessoa e para o grupo. É média de mercado, não preço do lugar.
+// Quanto a viagem deve custar, por pessoa e para o grupo. Vale o preço gravado no passeio; sem ele, uma média.
 
 // Valor médio por pessoa, em reais, para cada nível de custo (0 a 3) gravado no passeio.
 // Respeita os cortes do roteiro: nível 1 até R$ 40, nível 2 até R$ 120, nível 3 acima disso.
@@ -18,16 +18,25 @@ const BUDGET_CATEGORY: Record<string, string> = {
 };
 
 export const ESTIMATE_NOTICE =
-  "Estes valores são uma média, só para ajudar no planejamento. O preço real pode ser maior ou menor, e o TripFlow não se responsabiliza pela diferença. Confirme com cada lugar antes de ir.";
+  "Estes valores são uma estimativa, quase sempre por média, só para ajudar no planejamento. O preço real pode ser maior ou menor, e o TripFlow não se responsabiliza pela diferença. Confirme com cada lugar antes de ir.";
 
 export function averagePrice(category: string, costLevel: number): number {
   const level = Math.min(3, Math.max(0, Math.round(costLevel)));
   return (AVERAGE[category] ?? AVERAGE.passeio)[level];
 }
 
+// "R$ 40–60" vira 50; só "$$" ou outra moeda não diz quanto é
+export function priceInReais(text: string | null | undefined): number | null {
+  if (!text || /US\$|USD|€/.test(text)) return null;
+  const numbers = text.replace(/\.(?=\d{3}(\D|$))/g, "").match(/\d+(,\d{1,2})?/g)?.map(n => Number(n.replace(",", ".")));
+  if (!numbers?.length) return null;
+  const average = numbers.reduce((a, b) => a + b, 0) / numbers.length;
+  return average <= 100_000 ? cents(average) : null;
+}
+
 interface EstimateInput {
   members: { id: string; label: string }[];
-  outings: { id: string; day: string; title: string; category: string; costLevel: number }[];
+  outings: { id: string; day: string; title: string; category: string; costLevel: number; price: number | null }[];
   votes:   { itemId: string; userId: string; choice: string }[];
   costs:   { category: string; amount: number; split: string }[];
 }
@@ -36,7 +45,7 @@ export interface TripEstimate {
   notice: string;
   group: { total: number; outings: number; others: number };
   people: { userId: string; name: string; total: number; outings: number; others: number; skipped: number; categories: Record<string, number> }[];
-  outings: { id: string; day: string; title: string; category: string; perPerson: number; going: string[]; total: number }[];
+  outings: { id: string; day: string; title: string; category: string; perPerson: number; price: number | null; going: string[]; total: number }[];
   freeOutings: number;
 }
 
@@ -47,9 +56,9 @@ export function estimateTrip({ members, outings, votes, costs }: EstimateInput):
   const out = new Set(votes.filter(v => v.choice !== "vou").map(v => `${v.itemId}|${v.userId}`));
 
   const priced = outings.map(o => {
-    const perPerson = averagePrice(o.category, o.costLevel);
+    const perPerson = o.price ?? averagePrice(o.category, o.costLevel);
     const going = members.filter(m => !out.has(`${o.id}|${m.id}`)).map(m => m.id);
-    return { id: o.id, day: o.day, title: o.title, category: o.category, perPerson, going, total: perPerson * going.length };
+    return { id: o.id, day: o.day, title: o.title, category: o.category, perPerson, price: o.price, going, total: cents(perPerson * going.length) };
   });
   const paid = priced.filter(o => o.perPerson > 0);
 

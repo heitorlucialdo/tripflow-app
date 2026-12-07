@@ -44,7 +44,7 @@ export function LugarDetalhe({ place, city, onClose }: Props) {
         {place.rating !== undefined && (
           <span>⭐ {place.rating.toLocaleString("pt-BR")}{place.reviews ? ` (${place.reviews.toLocaleString("pt-BR")})` : ""}</span>
         )}
-        <span>{place.price ?? costLabel(place.cost)}</span>
+        <span>{place.price ?? costLabel({ cost_level: place.cost, price_per_person: null })}</span>
       </div>
 
       {about.map(text => <p key={text} className={styles.about}>{text}</p>)}

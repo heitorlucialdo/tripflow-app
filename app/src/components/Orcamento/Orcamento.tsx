@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PrecoPasseio } from "../PrecoPasseio/PrecoPasseio";
 import { Icon } from "../Icon";
 import { useTrip } from "../../hooks/useTrip";
 import { useAuth } from "../../hooks/useAuth";
@@ -125,7 +126,7 @@ export function Orcamento({ trip }: { trip: Trip }) {
           </div>
         </div>
         <span className={styles.heroMeta}>
-          Valor médio · {people} {people === 1 ? "pessoa" : "pessoas"} · {formatDay(trip.start_date)} a {formatDay(trip.end_date)}
+          Estimativa · {people} {people === 1 ? "pessoa" : "pessoas"} · {formatDay(trip.start_date)} a {formatDay(trip.end_date)}
           {bookedPerPerson > 0 && ` · ${brl(bookedPerPerson)} por pessoa já reservado`}
         </span>
       </div>
@@ -178,8 +179,12 @@ export function Orcamento({ trip }: { trip: Trip }) {
                         {o.going.length === 0 ? "Ninguém vai" : `${o.going.length} de ${estimate.people.length} ${o.going.length === 1 ? "vai" : "vão"} · grupo ${about(o.total)}`}
                         {user && !o.going.includes(user.id) && o.going.length > 0 && " · você não vai"}
                       </span>
+                      <PrecoPasseio itemId={o.id} title={o.title} price={o.price} onSaved={reload} />
                     </div>
-                    <span className={styles.price}><strong>{about(o.perPerson)}</strong><small>por pessoa</small></span>
+                    <span className={styles.price}>
+                      <strong>{o.price === null ? about(o.perPerson) : brl(o.perPerson)}</strong>
+                      <small>{o.price === null ? "média por pessoa" : "por pessoa"}</small>
+                    </span>
                   </li>
                 ))}
               </ul>

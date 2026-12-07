@@ -254,6 +254,7 @@ export interface ItemDraft {
   lat: number | null;
   lng: number | null;
   imageUrl: string | null;
+  price: number | null;
 }
 
 export interface ItineraryOp {
@@ -304,7 +305,7 @@ export interface TripEstimate {
   notice: string;
   group: { total: number; outings: number; others: number };
   people: { userId: string; name: string; total: number; outings: number; others: number; skipped: number; categories: Record<string, number> }[];
-  outings: { id: string; day: string; title: string; category: string; perPerson: number; going: string[]; total: number }[];
+  outings: { id: string; day: string; title: string; category: string; perPerson: number; price: number | null; going: string[]; total: number }[];
   freeOutings: number;
 }
 

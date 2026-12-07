@@ -1,4 +1,5 @@
 import { searchNearby, placesConfigured, type RealPlace } from "./serpapi-places.js";
+import { priceInReais } from "./trip-estimate.js";
 
 export type PlaceCategory = "passeio" | "restaurante" | "bar" | "balada" | "cafe";
 
@@ -71,11 +72,8 @@ const inReais = (price: string | null) => (price && !/US\$|USD|€/.test(price) 
 // Nível 0 a 3, com os mesmos cortes do app: até R$ 40, até R$ 120, acima disso
 function costOf(p: RealPlace, category: PlaceCategory): number {
   const price = inReais(p.price) ?? "";
-  const numbers = price.replace(/\./g, "").match(/\d+/g)?.map(Number);
-  if (numbers?.length) {
-    const avg = numbers.reduce((a, b) => a + b, 0) / numbers.length;
-    return avg <= 40 ? 1 : avg <= 120 ? 2 : 3;
-  }
+  const avg = priceInReais(price);
+  if (avg !== null) return avg === 0 ? 0 : avg <= 40 ? 1 : avg <= 120 ? 2 : 3;
   const signs = price.match(/\$/g)?.length;
   if (signs) return Math.min(3, signs);
   if (category !== "passeio") return category === "cafe" ? 1 : 2;

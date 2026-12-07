@@ -17,7 +17,7 @@ export const APP_GUIDE = `Guia do app, para ensinar passo a passo:
 - Votação: Menu > Votação. Cada pessoa marca Vou, Não vou ou Vou em outro.
 - Gastos: em Gastos dá para escrever, falar ou mandar foto da nota, e conferir antes de salvar. "Quem deve" mostra as transferências e o código Pix. Quem recebeu confirma em "Recebi".
 - Chave Pix: Menu > Meu Perfil. Sem ela, o grupo não consegue gerar o código para pagar a pessoa.
-- Orçamento: quanto a viagem deve custar, para cada pessoa e para o grupo todo. Os passeios do roteiro entram sozinhos por um valor médio; hospedagem, passagem e outros custos entram em "Adicionar item". Quem vota "Não vou" ou "Vou em outro" sai da conta daquele passeio. É só uma média: o TripFlow não se responsabiliza pelo preço real. Dívidas e divisão de contas ficam em Gastos.
+- Orçamento: quanto a viagem deve custar, para cada pessoa e para o grupo todo. Os passeios do roteiro entram sozinhos por um valor médio, e quem souber o preço certo toca em "Colocar preço real" no passeio; hospedagem, passagem e outros custos entram em "Adicionar item". Quem vota "Não vou" ou "Vou em outro" sai da conta daquele passeio. É só uma média: o TripFlow não se responsabiliza pelo preço real. Dívidas e divisão de contas ficam em Gastos.
 - Mapa: "Onde estou" mostra a pessoa e o outro botão vai para o destino. Tocar em um dia mostra o caminho entre os passeios.
 - Localização para o grupo: no Mapa, "Compartilhar minha localização", por 1 hora, 4 horas ou até o fim do dia. Só quem está na viagem vê, e dá para parar quando quiser.
 - Localização bloqueada: liberar nos ajustes do celular. No iPhone, Ajustes > Privacidade e Segurança > Serviços de Localização > o navegador usado > Durante o Uso; depois, fechar e abrir o app.

@@ -19,7 +19,7 @@ budgetRouter.get("/estimate", requireAuth, async (req, res, next) => {
       prisma.itineraryItem.findMany({
         where: { tripId },
         orderBy: [{ day: "asc" }, { position: "asc" }],
-        select: { id: true, day: true, title: true, category: true, costLevel: true },
+        select: { id: true, day: true, title: true, category: true, costLevel: true, pricePerPerson: true },
       }),
       prisma.itineraryVote.findMany({ where: { tripId }, select: { itemId: true, userId: true, choice: true } }),
       prisma.budgetItem.findMany({ where: { tripId }, select: { category: true, amount: true, split: true } }),
@@ -27,7 +27,7 @@ budgetRouter.get("/estimate", requireAuth, async (req, res, next) => {
 
     res.json({ data: estimateTrip({
       members: ctx.members,
-      outings: outings.map(o => ({ ...o, day: isoDay(o.day) })),
+      outings: outings.map(({ pricePerPerson, ...o }) => ({ ...o, day: isoDay(o.day), price: pricePerPerson === null ? null : Number(pricePerPerson) })),
       votes,
       costs: costs.map(c => ({ ...c, amount: Number(c.amount) })),
     }) });

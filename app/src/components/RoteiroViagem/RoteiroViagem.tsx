@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { PrecoPasseio } from "../PrecoPasseio/PrecoPasseio";
 import { Icon, type IconName } from "../Icon";
 import type { ItemCategory } from "../../lib/api";
 import { useTripRows } from "../../hooks/useTripRows";
@@ -23,6 +24,7 @@ export interface ItineraryItem {
   lng: number | null;
   category: ItemCategory;
   cost_level: number;
+  price_per_person: number | null;
   duration_min: number | null;
   image_url: string | null;
 }
@@ -36,7 +38,12 @@ export const CATEGORY_INFO: Record<ItemCategory, { label: string; icon: IconName
   transporte:  { label: "Transporte",  icon: "plane", emoji: "✈️" },
 };
 
-export const costLabel = (c: number) => (c === 0 ? "Grátis" : "$".repeat(c));
+const reais = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: Number.isInteger(v) ? 0 : 2 });
+
+export function costLabel({ cost_level, price_per_person }: Pick<ItineraryItem, "cost_level" | "price_per_person">): string {
+  if (price_per_person !== null) return price_per_person === 0 ? "Grátis" : reais(price_per_person);
+  return cost_level === 0 ? "Grátis" : "$".repeat(cost_level);
+}
 
 function duration(min: number | null): string | null {
   if (!min) return null;
@@ -95,7 +102,7 @@ function ItemCard({ item, city, first, last, days, onMove, onChangeDay, onRemove
           <span className={styles.itemTags}>
             <i className={styles.timePill}>{item.start_time ? item.start_time.slice(0, 5) : "--:--"}</i>
             <b data-cat={item.category}>{info.label}</b>
-            <span>{costLabel(item.cost_level)}</span>
+            <span>{costLabel(item)}</span>
           </span>
           <span className={styles.itemTitle}>{item.title}</span>
           {item.address && <span className={styles.itemMeta}>{item.address}</span>}
@@ -116,10 +123,14 @@ function ItemCard({ item, city, first, last, days, onMove, onChangeDay, onRemove
           {details?.summary && <p className={styles.about}><b>Sobre o lugar</b>{details.summary}</p>}
 
           <dl className={styles.facts}>
-            <div><dt>💰 Valor médio</dt><dd>{priceRange(item.cost_level)}</dd></div>
+            <div>
+              <dt>{item.price_per_person === null ? "💰 Valor médio" : "💰 Valor"}</dt>
+              <dd>{item.price_per_person === null ? priceRange(item.cost_level) : item.price_per_person === 0 ? "Grátis" : `${reais(item.price_per_person)} por pessoa`}</dd>
+            </div>
             {duration(item.duration_min) && <div><dt>⏱️ Tempo</dt><dd>{duration(item.duration_min)}</dd></div>}
             {item.start_time && <div><dt>🕒 Horário</dt><dd>{item.start_time.slice(0, 5)}</dd></div>}
           </dl>
+          <PrecoPasseio itemId={item.id} title={item.title} price={item.price_per_person} />
 
           {item.lat !== null && item.lng !== null && (
             <a className={styles.mapBtn} target="_blank" rel="noopener noreferrer"
