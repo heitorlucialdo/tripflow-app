@@ -321,3 +321,16 @@ export async function tripEstimate(tripId: string): Promise<TripEstimate> {
   const data = await request<{ data: TripEstimate }>(`/budget/estimate?trip_id=${tripId}`, {}, "Não consegui calcular a estimativa agora.");
   return data.data;
 }
+
+export interface TripBalance {
+  total: number;
+  perPerson: number;
+  // balance: positivo = tem a receber, negativo = deve
+  people: { userId: string; paid: number; share: number; balance: number }[];
+  transfers: { from: string; to: string; amount: number }[];
+}
+
+export async function tripBalance(tripId: string): Promise<TripBalance> {
+  const data = await request<{ data: TripBalance }>(`/budget/balance?trip_id=${tripId}`, {}, "Não consegui calcular quem deve para quem agora.");
+  return data.data;
+}

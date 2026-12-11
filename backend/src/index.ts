@@ -32,6 +32,10 @@ app.use("/ai/chat", requireAuth, express.json({ limit: "4mb" }));
 app.use("/ai/itinerary", requireAuth, express.json({ limit: "6mb" }));
 app.use(express.json({ limit: "100kb" }));
 
+// Cada gasto lançado faz todos os celulares do grupo pedirem a conta de novo, e no Wi-Fi do hotel
+// o grupo inteiro sai pelo mesmo IP: com o limite geral, a conta parava de carregar.
+app.use("/budget", rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }), budgetRouter);
+
 const limiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 60,
@@ -47,7 +51,6 @@ app.get("/health", (_req, res) => {
 
 app.use("/flights", flightsRouter);
 app.use("/places", placesRouter);
-app.use("/budget", budgetRouter);
 app.use("/ai/itinerary", itineraryRouter);
 app.use("/ai", aiRouter);
 

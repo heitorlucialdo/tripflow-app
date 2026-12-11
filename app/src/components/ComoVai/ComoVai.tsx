@@ -4,13 +4,13 @@ import sheet from "../Sheet/Sheet.module.css";
 import styles from "./ComoVai.module.css";
 import { useTrip } from "../../hooks/useTrip";
 import { useAuth } from "../../hooks/useAuth";
+import { useTripBalance } from "../../hooks/useTripBalance";
 import { useTripEstimate } from "../../hooks/useTripEstimate";
 import { useTripRows } from "../../hooks/useTripRows";
 import { formatDay, memberLabel, parseDay, toDayString, tripDays, type Trip } from "../../lib/trip-context";
-import { calcularSaldos, brl } from "../../lib/saldos";
+import { brl } from "../../lib/money";
 import type { ItineraryItem } from "../RoteiroViagem/RoteiroViagem";
 
-interface ExpenseRow { amount: number | string; paid_by: string; participants: string[] }
 interface SettlementRow { from_user: string; to_user: string; amount: number | string; confirmed_at: string | null }
 
 type Destino = "gastos" | "home" | "orcamento";
@@ -56,31 +56,23 @@ function Resumo({ trip, onClose, onGo }: { trip: Trip; onClose: () => void; onGo
   const me = user?.id ?? "";
   const today = toDayString(new Date());
 
-  const expenses    = useTripRows<ExpenseRow>("expenses", trip.id);
+  const money       = useTripBalance(trip.id);
   const settlements = useTripRows<SettlementRow>("settlements", trip.id);
   const budget      = useTripEstimate(trip.id);
   const itinerary   = useTripRows<ItineraryItem>("itinerary_items", trip.id, [
     { column: "day" }, { column: "position" },
   ]);
 
-  const loading = expenses.loading || settlements.loading || budget.loading || itinerary.loading;
-  const failed  = expenses.error || settlements.error || budget.error || itinerary.error;
+  const loading = money.loading || settlements.loading || budget.loading || itinerary.loading;
+  const failed  = money.error || settlements.error || budget.error || itinerary.error;
 
   const resumo = useMemo(() => {
-    const total = expenses.rows.reduce((s, e) => s + Number(e.amount), 0);
-    const saldo = calcularSaldos(
-      members.map(m => m.user_id),
-      expenses.rows.map(e => ({ valor: Number(e.amount), pagadorId: e.paid_by, participantes: e.participants })),
-      settlements.rows.map(s => ({ from: s.from_user, to: s.to_user, amount: Number(s.amount), confirmed: Boolean(s.confirmed_at) })),
-    );
-    const minhaParte = expenses.rows
-      .filter(e => e.participants.includes(me))
-      .reduce((s, e) => s + Number(e.amount) / e.participants.length, 0);
+    const eu = money.balance?.people.find(p => p.userId === me);
     const planejado = budget.estimate?.people.find(p => p.userId === me)?.total ?? 0;
     const aConfirmar = settlements.rows.filter(s => s.to_user === me && !s.confirmed_at);
     const proximo = itinerary.rows.find(i => i.day >= today);
-    return { total, meuSaldo: saldo[me] ?? 0, minhaParte, planejado, aConfirmar, proximo };
-  }, [members, expenses.rows, settlements.rows, budget.estimate, itinerary.rows, me, today]);
+    return { total: money.balance?.total ?? 0, meuSaldo: eu?.balance ?? 0, minhaParte: eu?.share ?? 0, planejado, aConfirmar, proximo };
+  }, [money.balance, settlements.rows, budget.estimate, itinerary.rows, me, today]);
 
   const nome = (id: string) => {
     const m = [...members, ...formerMembers].find(x => x.user_id === id);

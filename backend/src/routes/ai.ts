@@ -6,6 +6,7 @@ import { prisma } from "../lib/prisma.js";
 import { ai, aiConfigured, AI_MODEL, AI_VISION_MODEL, jsonFormat, parseJsonContent, toolCallOptions } from "../lib/ai.js";
 import { APP_GUIDE, RENATA_PERSONA } from "../lib/renata.js";
 import { documentText, DocumentError } from "../lib/documents.js";
+import { loadTripBalance } from "../services/trip-balance.js";
 import { searchPlaces, placesConfigured, type RealPlace } from "../services/serpapi-places.js";
 
 export const aiRouter = Router();
@@ -278,30 +279,18 @@ async function executeTool(name: string, rawArgs: string, ctx: TripContext, user
   }
 
   if (name === "resumo_gastos") {
-    const [expenses, settlements] = await Promise.all([
-      prisma.expense.findMany({ where: { tripId }, orderBy: { date: "desc" } }),
-      prisma.settlement.findMany({ where: { tripId, confirmedAt: { not: null } } }),
+    const [expenses, balance] = await Promise.all([
+      prisma.expense.findMany({ where: { tripId }, orderBy: { date: "desc" }, take: 8 }),
+      loadTripBalance(tripId, everyone.map(m => m.id)),
     ]);
     if (expenses.length === 0) return "Nenhum gasto registrado ainda.";
 
-    const saldo = new Map<string, number>(everyone.map(m => [m.id, 0]));
-    for (const e of expenses) {
-      const v = Number(e.amount);
-      saldo.set(e.paidBy, (saldo.get(e.paidBy) ?? 0) + v);
-      for (const p of e.participants) saldo.set(p, (saldo.get(p) ?? 0) - v / e.participants.length);
-    }
-    for (const s of settlements) {
-      const v = Number(s.amount);
-      saldo.set(s.fromUser, (saldo.get(s.fromUser) ?? 0) + v);
-      saldo.set(s.toUser, (saldo.get(s.toUser) ?? 0) - v);
-    }
-
-    const total = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
-    const recentes = expenses.slice(0, 8).map(e => `- ${e.description}: ${brl(Number(e.amount))} (pagou ${label(e.paidBy)})`).join("\n");
-    const saldos = [...saldo.entries()]
-      .map(([id, v]) => `- ${label(id)}: ${Math.abs(v) < 0.01 ? "quite" : v > 0 ? `recebe ${brl(v)}` : `deve ${brl(-v)}`}`)
+    const recentes = expenses.map(e => `- ${e.description}: ${brl(Number(e.amount))} (pagou ${label(e.paidBy)})`).join("\n");
+    const saldos = balance.people
+      .map(({ userId: id, balance: v }) => `- ${label(id)}: ${v === 0 ? "quite" : v > 0 ? `recebe ${brl(v)}` : `deve ${brl(-v)}`}`)
       .join("\n");
-    return `Total: ${brl(total)} em ${expenses.length} gastos.\nRecentes:\n${recentes}\nSaldos:\n${saldos}`;
+    const quitar = balance.transfers.map(t => `- ${label(t.from)} paga ${brl(t.amount)} para ${label(t.to)}`).join("\n");
+    return `Total do grupo: ${brl(balance.total)}.\nRecentes:\n${recentes}\nSaldos:\n${saldos}${quitar ? `\nPara quitar tudo:\n${quitar}` : ""}`;
   }
 
   if (name === "listar_gastos") {

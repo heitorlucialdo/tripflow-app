@@ -11,3 +11,5 @@ export function parseMoney(text: string, max = 1_000_000): number | null | undef
 export function moneyText(value: number): string {
   return value.toLocaleString("pt-BR", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 });
 }
+
+export const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

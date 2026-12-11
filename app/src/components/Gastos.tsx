@@ -2,15 +2,15 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useOpenPanel } from "../hooks/useExpandable";
 import { useAuth } from "../hooks/useAuth";
 import { useTrip } from "../hooks/useTrip";
+import { useTripBalance } from "../hooks/useTripBalance";
 import { useTripRows } from "../hooks/useTripRows";
 import { supabase } from "../lib/supabase";
 import { buildPixPayload } from "../lib/pix";
 import { formatDay, memberLabel, toDayString, type Trip } from "../lib/trip-context";
-import type { ExpenseDraft } from "../lib/api";
+import type { ExpenseDraft, TripBalance } from "../lib/api";
 import { LancamentoRapido } from "./LancamentoRapido/LancamentoRapido";
-import { moneyText, parseMoney } from "../lib/money";
+import { brl, moneyText, parseMoney } from "../lib/money";
 import { ConfirmarApagar } from "./ConfirmarApagar/ConfirmarApagar";
-import { calcularSaldos, simplificar, brl } from "../lib/saldos";
 
 const CATEGORIAS = ["Comida", "Atração", "Transporte", "Hospedagem", "Compras", "Bebida", "Outros"];
 
@@ -61,6 +61,10 @@ interface ViewProps {
   // Excluíram a conta: entram nas contas antigas, não em gasto novo
   former: Person[];
   gastos: ExpenseItem[];
+  // null = o backend ainda não respondeu
+  balance: TripBalance | null;
+  balanceError: string | null;
+  onRetryBalance: () => void;
   acertos?: SettlementItem[];
   me?: string | null;
   pixDescription?: string;
@@ -70,7 +74,7 @@ interface ViewProps {
   renderQuickEntry?: (fill: (d: ExpenseDraft) => void) => ReactNode;
 }
 
-function GastosView({ people, former, gastos, acertos = [], me = null, pixDescription, onAdd, onRemove, actions, renderQuickEntry }: ViewProps) {
+function GastosView({ people, former, gastos, balance, balanceError, onRetryBalance, acertos = [], me = null, pixDescription, onAdd, onRemove, actions, renderQuickEntry }: ViewProps) {
   const ids = people.map(p => p.id);
   const everyone = [...people, ...former];
   const [tab, setTab]               = useState<"lista" | "novo" | "divisao">("lista");
@@ -130,9 +134,7 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
     setTimeout(() => setCopied(null), 2000);
   }
 
-  const total = gastos.reduce((s, g) => s + g.valor, 0);
-  const porPessoa = everyone.length > 0 ? total / everyone.length : 0;
-  const transfers = simplificar(calcularSaldos(everyone.map(p => p.id), gastos, acertos));
+  const transfers = balance?.transfers ?? [];
   const pendentes = acertos.filter(a => !a.confirmed);
 
   return (
@@ -148,12 +150,12 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
 
       <div className="gastos-resumo-bar">
         <div className="gastos-resumo-item">
-          <span className="gastos-resumo-num">{brl(total)}</span>
+          <span className="gastos-resumo-num">{balance ? brl(balance.total) : "..."}</span>
           <span className="gastos-resumo-label">Total gasto</span>
         </div>
         <div className="gastos-resumo-div" />
         <div className="gastos-resumo-item">
-          <span className="gastos-resumo-num">{brl(porPessoa)}</span>
+          <span className="gastos-resumo-num">{balance ? brl(balance.perPerson) : "..."}</span>
           <span className="gastos-resumo-label">Por pessoa</span>
         </div>
         <div className="gastos-resumo-div" />
@@ -267,8 +269,15 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
 
       {tab === "divisao" && (
         <div className="divisao-wrap">
-          {transfers.length === 0 && gastos.length === 0 && <p className="gastos-vazio">Adicione gastos para ver a divisão.</p>}
-          {transfers.length === 0 && gastos.length > 0 && (
+          {!balance && !balanceError && <p className="gastos-vazio">Calculando...</p>}
+          {balanceError && (
+            <p className="gastos-vazio" role="alert">
+              {balanceError} <button className="gastos-tab active" onClick={onRetryBalance}>Tentar de novo</button>
+            </p>
+          )}
+
+          {balance && transfers.length === 0 && balance.total === 0 && <p className="gastos-vazio">Adicione gastos para ver a divisão.</p>}
+          {balance && transfers.length === 0 && balance.total > 0 && (
             <div className="divisao-ok">
               <span className="divisao-ok-icon">🎉</span>
               <p>Tudo quitado! Ninguém deve nada a ninguém.</p>
@@ -279,30 +288,30 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
             <>
               <p className="divisao-hint">Para quitar todas as contas, basta fazer as transferências abaixo:</p>
               {transfers.map(t => {
-                const key = `${t.de}-${t.para}`;
-                const credor = people.find(p => p.id === t.para);
-                const pendente = pendentes.find(a => a.from === t.de && a.to === t.para);
+                const key = `${t.from}-${t.to}`;
+                const credor = people.find(p => p.id === t.to);
+                const pendente = pendentes.find(a => a.from === t.from && a.to === t.to);
                 const pix = credor?.pixKey
-                  ? buildPixPayload({ key: credor.pixKey, receiverName: credor.label, amount: t.valor, description: pixDescription })
+                  ? buildPixPayload({ key: credor.pixKey, receiverName: credor.label, amount: t.amount, description: pixDescription })
                   : null;
                 // Conta excluída não confirma pagamento: o app não tem como fechar esse acerto
-                const semConta = former.some(p => p.id === t.de || p.id === t.para);
-                const souDevedor = Boolean(actions && me === t.de && !semConta);
+                const semConta = former.some(p => p.id === t.from || p.id === t.to);
+                const souDevedor = Boolean(actions && me === t.from && !semConta);
 
                 return (
                   <div key={key} className="divisao-item" style={{ flexDirection: "column", alignItems: "stretch" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: ".75rem", flexWrap: "wrap" }}>
-                      <span className="divisao-de">{nome(t.de)}</span>
+                      <span className="divisao-de">{nome(t.from)}</span>
                       <span className="divisao-arrow">→</span>
-                      <span className="divisao-para">{nome(t.para)}</span>
-                      <span className="divisao-val">{brl(t.valor)}</span>
+                      <span className="divisao-para">{nome(t.to)}</span>
+                      <span className="divisao-val">{brl(t.amount)}</span>
                     </div>
 
                     {semConta && <p className="divisao-hint">Uma das pessoas excluiu a conta. Combinem esse valor fora do app.</p>}
 
                     {pendente && !semConta && (
                       <p className="divisao-hint">
-                        {nome(t.de)} avisou que pagou {brl(pendente.amount)} · aguardando {nome(t.para)} confirmar
+                        {nome(t.from)} avisou que pagou {brl(pendente.amount)} · aguardando {nome(t.to)} confirmar
                       </p>
                     )}
 
@@ -312,8 +321,8 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
                           ? <button className="gastos-tab active" style={{ flex: 1 }} onClick={() => setPixOpen(pixOpen === key ? null : `pix:${key}`)}>
                               Pagar com Pix
                             </button>
-                          : <span className="divisao-hint" style={{ flex: 1 }}>{nome(t.para)} ainda não cadastrou chave Pix no perfil.</span>}
-                        <button className="gastos-tab" style={{ flex: 1 }} onClick={() => run(() => actions!.pay(t.para, t.valor))}>
+                          : <span className="divisao-hint" style={{ flex: 1 }}>{nome(t.to)} ainda não cadastrou chave Pix no perfil.</span>}
+                        <button className="gastos-tab" style={{ flex: 1 }} onClick={() => run(() => actions!.pay(t.to, t.amount))}>
                           Já paguei
                         </button>
                       </div>
@@ -357,14 +366,13 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
             </div>
           )}
 
-          {gastos.length > 0 && (
+          {balance && balance.total > 0 && (
             <div className="divisao-por-pessoa">
               <h3 className="divisao-sub">Gasto total por pessoa</h3>
               {everyone.map(p => {
-                const pagou = gastos.filter(g => g.pagadorId === p.id).reduce((s, g) => s + g.valor, 0);
-                const consumiu = gastos
-                  .filter(g => g.participantes.includes(p.id))
-                  .reduce((s, g) => s + g.valor / g.participantes.length, 0);
+                const conta = balance.people.find(x => x.userId === p.id);
+                const pagou = conta?.paid ?? 0;
+                const consumiu = conta?.share ?? 0;
                 const saldo = pagou - consumiu;
                 return (
                   <div key={p.id} className="divisao-pessoa-row">
@@ -414,6 +422,7 @@ function TripGastos({ trip }: { trip: Trip }) {
     { column: "date", ascending: false },
     { column: "created_at", ascending: false },
   ]);
+  const { balance, error: balanceError, reload: reloadBalance } = useTripBalance(trip.id);
   const { rows: settlements } = useTripRows<SettlementRow>("settlements", trip.id, [{ column: "created_at" }]);
 
   const people: Person[] = members.map(m => ({ id: m.user_id, label: memberLabel(m), pixKey: m.pix_key }));
@@ -448,6 +457,9 @@ function TripGastos({ trip }: { trip: Trip }) {
       former={former}
       me={me}
       pixDescription={trip.name}
+      balance={balance}
+      balanceError={balanceError}
+      onRetryBalance={reloadBalance}
       gastos={expenses.map(e => ({
         id: e.id,
         descricao: e.description,

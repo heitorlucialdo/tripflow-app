@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { searchFlights, ApiError, type FlightSearchResult } from "../../lib/api";
 import { useTrip } from "../../hooks/useTrip";
-import { brl } from "../../lib/saldos";
+import { brl } from "../../lib/money";
 import { DESTINOS, destinoLabel, resolverAeroporto, cidadesParecidas } from "../../lib/aeroportos";
 import styles from "./Passagens.module.css";
 

@@ -4,15 +4,14 @@ import { Avatar } from "../Sheet/Sheet";
 import { CATEGORY_INFO, type ItineraryItem } from "../RoteiroViagem/RoteiroViagem";
 import { useAuth } from "../../hooks/useAuth";
 import { useTrip } from "../../hooks/useTrip";
+import { useTripBalance } from "../../hooks/useTripBalance";
 import { useTripRows } from "../../hooks/useTripRows";
 import { cityPhoto, geocode } from "../../lib/places";
-import { brl, calcularSaldos } from "../../lib/saldos";
+import { brl } from "../../lib/money";
 import { formatDay, memberLabel, parseDay, toDayString, tripDays, type Trip } from "../../lib/trip-context";
 import styles from "./Home.module.css";
 
 interface VoteRow { item_id: string; user_id: string }
-interface ExpenseRow { amount: number | string; paid_by: string; participants: string[] }
-interface SettlementRow { from_user: string; to_user: string; amount: number | string; confirmed_at: string | null }
 
 interface Props {
   trip: Trip;
@@ -54,9 +53,8 @@ export function Home({ trip, onInvite, onRoteiro, onVotar, onGastos, onMontarRot
 
   const itinerary   = useTripRows<ItineraryItem>("itinerary_items", trip.id, [{ column: "day" }, { column: "position" }]);
   const votes       = useTripRows<VoteRow>("itinerary_votes", trip.id);
-  const expenses    = useTripRows<ExpenseRow>("expenses", trip.id);
-  const settlements = useTripRows<SettlementRow>("settlements", trip.id);
-  const sources = [itinerary, votes, expenses, settlements];
+  const money       = useTripBalance(trip.id);
+  const sources = [itinerary, votes];
   const loading = !user || sources.some(s => s.loading);
   const failed  = sources.some(s => s.error);
 
@@ -90,19 +88,14 @@ export function Home({ trip, onInvite, onRoteiro, onVotar, onGastos, onMontarRot
     .sort((a, b) => a.day.localeCompare(b.day) || (a.start_time ?? "99").localeCompare(b.start_time ?? "99") || a.position - b.position),
   [itinerary.rows, today, clock]);
 
-  const balance = useMemo(() => calcularSaldos(
-    members.map(m => m.user_id),
-    expenses.rows.map(e => ({ valor: Number(e.amount), pagadorId: e.paid_by, participantes: e.participants })),
-    settlements.rows.map(s => ({ from: s.from_user, to: s.to_user, amount: Number(s.amount), confirmed: Boolean(s.confirmed_at) })),
-  )[me] ?? 0, [members, expenses.rows, settlements.rows, me]);
-
+  const balance = money.balance?.people.find(p => p.userId === me)?.balance ?? 0;
   const voted = new Set(votes.rows.filter(v => v.user_id === me).map(v => v.item_id));
   const toVote = ahead.filter(i => !voted.has(i.id)).length;
   const next = ahead[0];
   const hasItinerary = itinerary.rows.length > 0;
   const over = today > trip.end_date;
   const cover = photo ?? itinerary.rows.find(i => i.image_url)?.image_url ?? null;
-  const owing = balance < -0.01, owed = balance > 0.01;
+  const owing = balance < 0, owed = balance > 0;
 
   return (
     <main className={styles.home}>
@@ -161,7 +154,9 @@ export function Home({ trip, onInvite, onRoteiro, onVotar, onGastos, onMontarRot
 
             <button type="button" className={styles.card} onClick={onGastos}>
               <span className={styles.thumb} data-tone={owing ? "bad" : "good"} aria-hidden="true"><Icon name="wallet" size={24} /></span>
-              {expenses.rows.length === 0 ? (
+              {!money.balance ? (
+                <span className={styles.text}><strong>Gastos do grupo</strong><small>{money.loading ? "Calculando seu saldo..." : "Não consegui calcular seu saldo agora"}</small></span>
+              ) : money.balance.total === 0 ? (
                 <span className={styles.text}><strong>Nenhum gasto ainda</strong><small>Lance o primeiro e o app divide</small></span>
               ) : owing || owed ? (
                 <span className={styles.text}><small>{owing ? "Você deve" : "Você tem a receber"}</small><strong className={styles.money} data-tone={owing ? "bad" : "good"}>{brl(Math.abs(balance))}</strong></span>
