@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import type { User } from "@supabase/supabase-js";
+import { useCallback, useEffect, useState } from "react";
+import { isAuthRetryableFetchError, type User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { readPendingInvite } from "../lib/trip-context";
 
@@ -7,18 +7,33 @@ export function useAuth() {
   const [user, setUser]       = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Há uma sessão salva no aparelho, mas não deu para renovar por falta de internet
+  const [unreachable, setUnreachable] = useState(false);
+
+  // Sem internet a pessoa continua logada: só a resposta do servidor derruba a sessão
+  const loadUser = useCallback(async () => {
+    const saved = await supabase.auth.getSession();
+    if (!saved.data.session) {
+      setUnreachable(isAuthRetryableFetchError(saved.error));
+      setUser(null);
+    } else {
+      const { data, error } = await supabase.auth.getUser();
+      setUnreachable(false);
+      setUser(data.user ?? (isAuthRetryableFetchError(error) ? saved.data.session.user : null));
+    }
+    setLoading(false);
+  }, []);
+
   useEffect(() => {
-    supabase.auth.getUser().then(({ data, error }) => {
-      setUser(error ? null : (data.user ?? null));
-      setLoading(false);
-    });
+    loadUser();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      if (session) setUnreachable(false);
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [loadUser]);
 
   async function signInWithGoogle() {
     await supabase.auth.signInWithOAuth({
@@ -71,5 +86,5 @@ export function useAuth() {
     await supabase.auth.signOut();
   }
 
-  return { user, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, sendOtp, verifyOtp, updatePassword, signOut };
+  return { user, loading, unreachable, signInWithGoogle, signInWithEmail, signUpWithEmail, sendOtp, verifyOtp, updatePassword, signOut };
 }

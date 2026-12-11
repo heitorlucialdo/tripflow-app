@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { supabase } from "../lib/supabase";
+import { watchTables } from "../lib/watch-tables";
 import { useAuth } from "../hooks/useAuth";
 import { TripContext, TRIP_COLUMNS, type NewTrip, type Trip, type TripMember, type TripPatch } from "../lib/trip-context";
 
@@ -32,13 +33,17 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const [formerMembers, setFormer] = useState<TripMember[]>([]);
   const [loading, setLoading]   = useState(true);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+
   const reloadTrips = useCallback(async () => {
-    if (!user) { setTrips([]); setLoading(false); return; }
-    const { data } = await supabase
+    if (!user) { setTrips([]); setLoadFailed(false); setLoading(false); return; }
+    const { data, error } = await supabase
       .from("trips")
       .select(TRIP_COLUMNS)
       .order("start_date", { ascending: false });
-    setTrips((data ?? []) as Trip[]);
+    // Falha não é "nenhuma viagem": a tela de boas-vindas faria parecer que tudo sumiu
+    setLoadFailed(Boolean(error));
+    if (data) setTrips(data as Trip[]);
     setLoading(false);
   }, [user]);
 
@@ -51,11 +56,12 @@ export function TripProvider({ children }: { children: ReactNode }) {
   );
 
   const loadMembers = useCallback(async (tripId: string) => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("trip_members")
       .select("user_id, role, profiles(name, nickname, avatar_url, pix_key, deleted_at)")
       .eq("trip_id", tripId)
       .order("joined_at");
+    if (error) return;
     const rows = (data ?? []) as unknown as MemberRow[];
     const toMember = (r: MemberRow): TripMember => ({
       user_id:    r.user_id,
@@ -73,12 +79,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
     if (!activeTrip) { setMembers([]); setFormer([]); return; }
     const tripId = activeTrip.id;
     loadMembers(tripId);
-
-    const channel = supabase
-      .channel(`trip_members:${tripId}:${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "trip_members", filter: `trip_id=eq.${tripId}` }, () => { loadMembers(tripId); })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return watchTables(["trip_members"], tripId, () => { loadMembers(tripId); });
   }, [activeTrip, loadMembers]);
 
   const selectTrip = useCallback((id: string | null) => {
@@ -109,8 +110,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const isAdmin = Boolean(user && members.some(m => m.user_id === user.id && m.role === "admin"));
 
   const value = useMemo(() => ({
-    trips, activeTrip, members, formerMembers, isAdmin, loading, selectTrip, createTrip, updateTrip, reloadTrips,
-  }), [trips, activeTrip, members, formerMembers, isAdmin, loading, selectTrip, createTrip, updateTrip, reloadTrips]);
+    trips, activeTrip, members, formerMembers, isAdmin, loading, loadFailed, selectTrip, createTrip, updateTrip, reloadTrips,
+  }), [trips, activeTrip, members, formerMembers, isAdmin, loading, loadFailed, selectTrip, createTrip, updateTrip, reloadTrips]);
 
   return <TripContext.Provider value={value}>{children}</TripContext.Provider>;
 }

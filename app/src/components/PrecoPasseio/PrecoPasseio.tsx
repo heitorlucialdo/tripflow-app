@@ -1,17 +1,9 @@
 import { useState } from "react";
+import { moneyText, parseMoney } from "../../lib/money";
 import { supabase } from "../../lib/supabase";
 import styles from "./PrecoPasseio.module.css";
 
 const PRICE_MAX = 100_000;
-
-// Aceita "80", "80,50" e "1.200,50"; vazio volta para a média
-function parsePrice(text: string): number | null | undefined {
-  const t = text.replace(/[R$\s]/g, "");
-  if (!t) return null;
-  if (!/^(\d+|\d{1,3}(\.\d{3})+)([.,]\d{1,2})?$/.test(t)) return undefined;
-  const value = Number(t.replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."));
-  return value <= PRICE_MAX ? value : undefined;
-}
 
 interface Props {
   itemId: string;
@@ -27,7 +19,7 @@ export function PrecoPasseio({ itemId, title, price, onSaved }: Props) {
   const [error, setError]     = useState<string | null>(null);
 
   function open() {
-    setText(price === null ? "" : price.toLocaleString("pt-BR", { minimumFractionDigits: Number.isInteger(price) ? 0 : 2 }));
+    setText(price === null ? "" : moneyText(price));
     setError(null);
     setEditing(true);
   }
@@ -45,7 +37,7 @@ export function PrecoPasseio({ itemId, title, price, onSaved }: Props) {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const value = parsePrice(text);
+    const value = parseMoney(text, PRICE_MAX);
     if (value === undefined) { setError("Digite um valor como 80 ou 80,50."); return; }
     save(value);
   }

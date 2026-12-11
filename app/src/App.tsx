@@ -28,7 +28,7 @@ import { AssistenteRoteiro } from "./components/AssistenteRoteiro/AssistenteRote
 import { Sheet } from "./components/Sheet/Sheet";
 import { Viagens } from "./pages/Viagens/Viagens";
 import { Aceite } from "./pages/Aceite/Aceite";
-import aceiteStyles from "./pages/Aceite/Aceite.module.css";
+import { SemConexao } from "./components/SemConexao/SemConexao";
 import { Legal } from "./pages/Legal/Legal";
 import { useOnboarding } from "./hooks/useOnboarding";
 import { Convite } from "./pages/Convite/Convite";
@@ -60,7 +60,7 @@ export default function App() {
   const [showViagens, setShowViagens] = useState(false);
   const [showComoVai, setShowComoVai] = useState(false);
   const [showAssistente, setShowAssistente] = useState(false);
-  const { user, loading, signOut }    = useAuth();
+  const { user, loading, unreachable, signOut } = useAuth();
   const onboarding                    = useOnboarding(user?.id ?? null);
   const [showNova, setShowNova]       = useState(false);
   const [showEstilo, setShowEstilo]   = useState(false);
@@ -71,7 +71,7 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }
 
-  const { activeTrip, loading: tripsLoading } = useTrip();
+  const { activeTrip, loading: tripsLoading, loadFailed, reloadTrips } = useTrip();
 
   // Quem clicou num convite e foi fazer login volta para o convite depois.
   useEffect(() => {
@@ -79,6 +79,18 @@ export default function App() {
     const token = readPendingInvite();
     if (token) navigate(`/convite/${token}`, { replace: true });
   }, [user, isInvite, navigate]);
+
+  // A internet voltou: refaz só o que falhou, sem a pessoa precisar tocar em nada
+  const { step: onboardingStep, refresh: refreshOnboarding } = onboarding;
+  useEffect(() => {
+    const onOnline = () => {
+      if (unreachable) window.location.reload();
+      if (onboardingStep === "error") refreshOnboarding();
+      if (loadFailed) reloadTrips();
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [unreachable, onboardingStep, refreshOnboarding, loadFailed, reloadTrips]);
 
   const openCreateTrip = useCallback(() => { setShowViagens(false); setShowNova(true); }, []);
 
@@ -101,13 +113,11 @@ export default function App() {
 
   // Vale também para quem chega por convite: ninguém entra numa viagem sem aceitar os termos.
   if (user && onboarding.step === "error") return (
-    <main className={aceiteStyles.screen}>
-      <div className={aceiteStyles.retry}>
-        <p>Não foi possível carregar sua conta. Confira a internet e tente de novo.</p>
-        <button type="button" className={aceiteStyles.cta} onClick={onboarding.refresh}>Tentar de novo</button>
-        <button type="button" className={aceiteStyles.leave} onClick={signOut}>Sair da conta</button>
-      </div>
-    </main>
+    <SemConexao
+      message="Não foi possível carregar sua conta. Confira a internet e tente de novo."
+      onRetry={async () => { await Promise.all([onboarding.refresh(), reloadTrips()]); }}
+      onSignOut={signOut}
+    />
   );
   if (user && (onboarding.step === "terms" || onboarding.step === "identity")) return (
     <Aceite
@@ -133,6 +143,14 @@ export default function App() {
   // Atalho só para ver a interface sem Supabase: VITE_SKIP_LOGIN=true no .env.local, e só em desenvolvimento.
   const skipLogin = import.meta.env.DEV && import.meta.env.VITE_SKIP_LOGIN === "true";
 
+  // Recarregar em vez de só tentar: depois de uma falha, o cliente do Supabase recusa novas tentativas por até 1 minuto
+  if (!user && unreachable) return (
+    <SemConexao
+      message="Sem internet. Sua conta e suas viagens estão salvas; é só conectar e tentar de novo."
+      onRetry={async () => window.location.reload()}
+    />
+  );
+
   if (!user && !skipLogin) return (
     <Routes>
       <Route path="/login"       element={<Login />} />
@@ -140,6 +158,14 @@ export default function App() {
       <Route path="/nova-senha"  element={<NovaSenha />} />
       <Route path="*"            element={<Navigate to="/login" replace />} />
     </Routes>
+  );
+
+  if (user && loadFailed && !activeTrip) return (
+    <SemConexao
+      message="Não foi possível carregar suas viagens. Elas continuam salvas; confira a internet e tente de novo."
+      onRetry={reloadTrips}
+      onSignOut={signOut}
+    />
   );
 
   if (showNova) return (

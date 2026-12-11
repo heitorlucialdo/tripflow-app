@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { PrecoPasseio } from "../PrecoPasseio/PrecoPasseio";
+import { ConfirmarApagar } from "../ConfirmarApagar/ConfirmarApagar";
+import { parseMoney } from "../../lib/money";
 import { Icon } from "../Icon";
 import { useTrip } from "../../hooks/useTrip";
 import { useAuth } from "../../hooks/useAuth";
@@ -69,6 +71,8 @@ export function Orcamento({ trip }: { trip: Trip }) {
   const [category, setCategory] = useState<Category>("Hospedagem");
   const [amount, setAmount]     = useState("");
   const [split, setSplit]       = useState<"group" | "person">("group");
+  const [removing, setRemoving] = useState<BudgetItem | null>(null);
+  const closeRemoving = useCallback(() => setRemoving(null), []);
   const [url, setUrl]           = useState("");
   const [error, setError]       = useState<string | null>(null);
 
@@ -80,18 +84,18 @@ export function Orcamento({ trip }: { trip: Trip }) {
   const perPerson = (i: BudgetItem) => i.split === "group" ? Number(i.amount) / people : Number(i.amount);
   const bookedPerPerson = rows.filter(i => i.status === "booked").reduce((s, i) => s + perPerson(i), 0);
 
-  const amountNum = parseFloat(amount.replace(",", "."));
+  const amountNum = parseMoney(amount);
   const urlValid = !url.trim() || /^https?:\/\/\S+$/i.test(url.trim());
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim() || !(amountNum >= 0) || !urlValid) return;
+    if (!title.trim() || amountNum == null || !urlValid) return;
     setError(null);
     const { error: err } = await supabase.from("budget_items").insert({
       trip_id: trip.id,
       title: title.trim(),
       category,
-      amount: Math.round(amountNum * 100) / 100,
+      amount: amountNum,
       split,
       url: url.trim() || null,
     });
@@ -217,13 +221,22 @@ export function Orcamento({ trip }: { trip: Trip }) {
               <button className={`${styles.status} ${i.status === "booked" ? styles.booked : ""}`} onClick={() => toggleBooked(i)}>
                 {i.status === "booked" ? "Reservado" : "Ideia"}
               </button>
-              <button className={styles.iconBtn} onClick={() => remove(i)} aria-label="Remover">
+              <button className={styles.iconBtn} onClick={() => setRemoving(i)} aria-label="Remover">
                 <Icon name="trash" size={16} />
               </button>
             </div>
           </li>
         ))}
       </ul>
+
+      {removing && (
+        <ConfirmarApagar
+          title={`Apagar "${removing.title}"?`}
+          text="O custo some do orçamento do grupo todo. Não dá para desfazer."
+          onConfirm={() => remove(removing)}
+          onClose={closeRemoving}
+        />
+      )}
 
       {adding ? (
         <form className={styles.form} onSubmit={add}>
@@ -233,9 +246,12 @@ export function Orcamento({ trip }: { trip: Trip }) {
             <select className={styles.input} value={category} onChange={e => setCategory(e.target.value as Category)} aria-label="Categoria">
               {CATEGORIES.map(c => <option key={c}>{c}</option>)}
             </select>
-            <input className={styles.input} type="number" min="0" step="0.01" inputMode="decimal"
+            <input className={styles.input} inputMode="decimal" maxLength={14} aria-label="Valor em reais"
               value={amount} onChange={e => setAmount(e.target.value)} placeholder="Valor (R$)" required />
           </div>
+          {amountNum === undefined
+            ? <p className={styles.error}>Digite um valor como 80 ou 1.250,50.</p>
+            : amountNum !== null && <p className={styles.empty}>{brl(amountNum)}</p>}
           <div className={styles.toggle} role="radiogroup" aria-label="Como dividir">
             <button type="button" role="radio" aria-checked={split === "group"}
               className={split === "group" ? styles.toggleOn : ""} onClick={() => setSplit("group")}>
@@ -251,7 +267,7 @@ export function Orcamento({ trip }: { trip: Trip }) {
           {!urlValid && <p className={styles.error}>O link precisa começar com https://</p>}
           <div className={styles.row}>
             <button type="button" className={styles.secondaryBtn} onClick={() => setAdding(false)}>Cancelar</button>
-            <button type="submit" className={styles.primaryBtn} disabled={!title.trim() || !(amountNum >= 0) || !urlValid}>Adicionar</button>
+            <button type="submit" className={styles.primaryBtn} disabled={!title.trim() || amountNum == null || !urlValid}>Adicionar</button>
           </div>
         </form>
       ) : (

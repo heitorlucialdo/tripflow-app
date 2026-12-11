@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { notifyTableWrite } from "./table-writes";
 
 const BASE = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:3001";
 
@@ -61,7 +62,9 @@ async function request<T>(path: string, init: RequestInit = {}, fallback = "Erro
     const err = await res.json().catch(() => ({})) as { error?: string };
     throw new ApiError(err.error ?? fallback, res.status);
   }
-  return await res.json() as T;
+  const body = await res.json() as T;
+  if (init.method === "POST") notifyTableWrite(null);
+  return body;
 }
 
 export async function searchFlights(params: FlightSearchParams): Promise<FlightSearchResult> {
@@ -119,7 +122,12 @@ export async function sendChat(tripId: string, messages: ChatMessage[], onEvent:
     throw new ApiError(err.error ?? "A Renata não respondeu. Tente de novo.", res.status);
   }
 
-  const reader = res.body.getReader();
+  // A Renata pode ter lançado gasto ou mexido no roteiro, mesmo que a resposta caia no meio
+  try { await readEvents(res.body, onEvent); } finally { notifyTableWrite(null); }
+}
+
+async function readEvents(body: ReadableStream<Uint8Array>, onEvent: (e: ChatEvent) => void): Promise<void> {
+  const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
   for (;;) {

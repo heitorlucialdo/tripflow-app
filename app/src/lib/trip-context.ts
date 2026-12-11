@@ -55,6 +55,8 @@ export interface TripContextValue {
   formerMembers: TripMember[];
   isAdmin: boolean;
   loading: boolean;
+  // A lista de viagens não pôde ser carregada
+  loadFailed: boolean;
   // true só quando a pessoa escolheu ver a viagem de exemplo
   selectTrip: (id: string | null) => void;
   createTrip: (input: NewTrip) => Promise<Trip>;

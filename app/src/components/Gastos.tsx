@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useOpenPanel } from "../hooks/useExpandable";
 import { useAuth } from "../hooks/useAuth";
 import { useTrip } from "../hooks/useTrip";
@@ -8,6 +8,8 @@ import { buildPixPayload } from "../lib/pix";
 import { formatDay, memberLabel, toDayString, type Trip } from "../lib/trip-context";
 import type { ExpenseDraft } from "../lib/api";
 import { LancamentoRapido } from "./LancamentoRapido/LancamentoRapido";
+import { moneyText, parseMoney } from "../lib/money";
+import { ConfirmarApagar } from "./ConfirmarApagar/ConfirmarApagar";
 import { calcularSaldos, simplificar, brl } from "../lib/saldos";
 
 const CATEGORIAS = ["Comida", "Atração", "Transporte", "Hospedagem", "Compras", "Bebida", "Outros"];
@@ -80,6 +82,7 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
   const [data, setData]             = useState(toDayString(new Date()));
   const [saving, setSaving]         = useState(false);
   const [error, setError]           = useState<string | null>(null);
+  const [removing, setRemoving]     = useState<ExpenseItem | null>(null);
   const [openPanel, setPixOpen]     = useOpenPanel();
   const pixOpen = openPanel?.startsWith("pix:") ? openPanel.slice(4) : null;
   const [copied, setCopied]         = useState<string | null>(null);
@@ -88,7 +91,7 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
 
   function fillFromDraft(d: ExpenseDraft) {
     setDescricao(d.descricao);
-    setValor(String(d.valor));
+    setValor(moneyText(d.valor));
     setCategoria(CATEGORIAS.includes(d.categoria) ? d.categoria : "Outros");
     if (ids.includes(d.pago_por)) setPagador(d.pago_por);
     const parts = d.participantes.filter(p => ids.includes(p));
@@ -98,12 +101,13 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
     setTab("novo");
   }
 
+  const valorNum = parseMoney(valor);
+
   async function addGasto() {
-    const v = parseFloat(valor.replace(",", "."));
-    if (!descricao.trim() || !(v > 0) || participantes.length === 0 || !pagador) return;
+    if (!descricao.trim() || !valorNum || participantes.length === 0 || !pagador) return;
     setSaving(true); setError(null);
     try {
-      await onAdd({ descricao: descricao.trim(), valor: Math.round(v * 100) / 100, categoria, pagadorId: pagador, participantes, data });
+      await onAdd({ descricao: descricao.trim(), valor: valorNum, categoria, pagadorId: pagador, participantes, data });
       setDescricao(""); setValor(""); setPartic(ids);
       setTab("lista");
     } catch (e) {
@@ -112,6 +116,8 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
       setSaving(false);
     }
   }
+
+  const closeRemoving = useCallback(() => setRemoving(null), []);
 
   async function run(fn: () => Promise<void> | void) {
     setError(null);
@@ -128,7 +134,6 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
   const porPessoa = everyone.length > 0 ? total / everyone.length : 0;
   const transfers = simplificar(calcularSaldos(everyone.map(p => p.id), gastos, acertos));
   const pendentes = acertos.filter(a => !a.confirmed);
-  const valorNum = parseFloat(valor.replace(",", "."));
 
   return (
     <section className="gastos-section">
@@ -182,12 +187,21 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
               <div className="gasto-right">
                 <span className="gasto-valor">{brl(g.valor)}</span>
                 {g.canRemove && (
-                  <button className="gasto-del" onClick={() => run(() => onRemove(g.id))} title="Remover" aria-label="Remover gasto">✕</button>
+                  <button className="gasto-del" onClick={() => setRemoving(g)} title="Remover" aria-label="Remover gasto">✕</button>
                 )}
               </div>
             </div>
           ))}
         </div>
+      )}
+
+      {removing && (
+        <ConfirmarApagar
+          title={`Apagar "${removing.descricao}"?`}
+          text={`O gasto de ${brl(removing.valor)} some para o grupo todo e as contas mudam. Não dá para desfazer.`}
+          onConfirm={() => run(() => onRemove(removing.id))}
+          onClose={closeRemoving}
+        />
       )}
 
       {tab === "novo" && (
@@ -201,8 +215,11 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
           <div className="gasto-row">
             <label className="gasto-label" style={{ flex: 1 }}>
               Valor (R$)
-              <input className="gasto-input" type="number" min="0" step="0.01" inputMode="decimal"
+              <input className="gasto-input" inputMode="decimal" maxLength={14} aria-describedby="gasto-valor-lido"
                 placeholder="0,00" value={valor} onChange={e => setValor(e.target.value)} />
+              <span id="gasto-valor-lido" style={valorNum === undefined ? { color: "var(--danger)" } : undefined}>
+                {valorNum === undefined ? "Digite um valor como 80 ou 1.250,50." : valorNum ? brl(valorNum) : ""}
+              </span>
             </label>
             <label className="gasto-label" style={{ flex: 1 }}>
               Categoria
@@ -242,7 +259,7 @@ function GastosView({ people, former, gastos, acertos = [], me = null, pixDescri
           </div>
 
           <button className="gasto-btn-add" onClick={addGasto}
-            disabled={saving || !descricao.trim() || !(valorNum > 0) || participantes.length === 0 || !pagador}>
+            disabled={saving || !descricao.trim() || !valorNum || participantes.length === 0 || !pagador}>
             {saving ? "Salvando..." : "✓ Adicionar gasto"}
           </button>
         </div>

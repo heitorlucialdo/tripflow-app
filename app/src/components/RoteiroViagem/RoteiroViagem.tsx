@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { PrecoPasseio } from "../PrecoPasseio/PrecoPasseio";
+import { ConfirmarApagar } from "../ConfirmarApagar/ConfirmarApagar";
 import { Icon, type IconName } from "../Icon";
 import type { ItemCategory } from "../../lib/api";
 import { useTripRows } from "../../hooks/useTripRows";
@@ -192,6 +193,8 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
     { column: "day" }, { column: "position" },
   ]);
 
+  const [removing, setRemoving] = useState<ItineraryItem | null>(null);
+  const closeRemoving = useCallback(() => setRemoving(null), []);
   const [adding, setAdding]     = useState(false);
   const [title, setTitle]       = useState("");
   const [time, setTime]         = useState("");
@@ -325,12 +328,21 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
                 days={days}
                 onMove={(dir) => move(item, dir)}
                 onChangeDay={(d) => changeDay(item, d)}
-                onRemove={() => remove(item)}
+                onRemove={() => setRemoving(item)}
               />
             </Fragment>
           );
         })}
       </ol>
+
+      {removing && (
+        <ConfirmarApagar
+          title={`Apagar "${removing.title}"?`}
+          text="O passeio e os votos dele somem para o grupo todo. Não dá para desfazer."
+          onConfirm={() => remove(removing)}
+          onClose={closeRemoving}
+        />
+      )}
 
       {adding ? (
         <form className={styles.form} onSubmit={addItem}>

@@ -8,12 +8,13 @@
   font-size: 1.5rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
-  color: #ffffff;
+  font-family: var(--font-display);
+  color: var(--ink);
 }
 
 .subtitle {
   font-size: 0.8rem;
-  color: var(--color-muted, #888);
+  color: var(--ink-2);
   margin-bottom: 1.5rem;
 }
 
@@ -34,12 +35,13 @@
   flex-direction: column;
   gap: 0.35rem;
   flex: 1;
+  min-width: 0;
 }
 
 .label {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--color-muted, #888);
+  color: var(--ink-2);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -54,12 +56,13 @@
 }
 
 .input {
-  background: #0e1120;
+  background: var(--surface-1);
   border: none;
   border-radius: 10px;
   padding: 0.75rem 1rem;
   font-size: 1rem;
-  color: inherit;
+  color: var(--ink);
+  min-width: 0;
   width: 100%;
   outline: none;
   display: block;
@@ -69,7 +72,7 @@
 }
 
 .input::placeholder {
-  color: var(--color-muted, #666);
+  color: var(--ink-2);
 }
 
 /* Wrapper específico para select — adiciona seta customizada */
@@ -87,7 +90,7 @@
   right: 14px;
   top: 50%;
   transform: translateY(-55%);
-  color: #888;
+  color: var(--ink-2);
   pointer-events: none;
   font-size: 1rem;
   line-height: 1;
@@ -149,13 +152,13 @@
 
 .count {
   font-size: 0.85rem;
-  color: var(--color-muted, #888);
+  color: var(--ink-2);
   margin-bottom: 0.25rem;
 }
 
 .card {
-  background: var(--color-surface, #1a1a2e);
-  border: 1px solid var(--color-border, #2a2a3e);
+  background: var(--surface-1);
+  border: 1px solid var(--line-strong);
   border-radius: 16px;
   overflow: hidden;
 }
@@ -184,13 +187,13 @@
 .iata {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--color-muted, #888);
+  color: var(--ink-2);
   letter-spacing: 0.05em;
 }
 
 .dateSmall {
   font-size: 0.7rem;
-  color: var(--color-muted, #888);
+  color: var(--ink-2);
 }
 
 .middle {
@@ -203,7 +206,7 @@
 
 .duration {
   font-size: 0.75rem;
-  color: var(--color-muted, #888);
+  color: var(--ink-2);
 }
 
 .line {
@@ -216,7 +219,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  border: 2px solid var(--color-accent, var(--sky));
+  border: 2px solid var(--sky);
   flex-shrink: 0;
 }
 
@@ -225,8 +228,8 @@
   height: 1px;
   background: repeating-linear-gradient(
     to right,
-    var(--color-muted, #555) 0,
-    var(--color-muted, #555) 4px,
+    var(--ink-2) 0,
+    var(--ink-2) 4px,
     transparent 4px,
     transparent 8px
   );
@@ -242,7 +245,7 @@
 
 .stops {
   font-size: 0.7rem;
-  color: var(--color-muted, #888);
+  color: var(--ink-2);
 }
 
 .cardBottom {
@@ -250,13 +253,13 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1.25rem;
-  border-top: 1px solid var(--color-border, #2a2a3e);
-  background: rgba(0,0,0,0.15);
+  border-top: 1px solid var(--line-strong);
+  background: var(--surface-2);
 }
 
 .carrier {
   font-size: 0.8rem;
-  color: var(--color-muted, #888);
+  color: var(--ink-2);
 }
 
 .priceArea {
@@ -268,12 +271,12 @@
 .price {
   font-size: 1.2rem;
   font-weight: 700;
-  color: var(--color-accent, var(--sky));
+  color: var(--sky);
 }
 
 .perPerson {
   font-size: 0.7rem;
-  color: var(--color-muted, #888);
+  color: var(--ink-2);
 }
 
 .card { position: relative; }
@@ -295,11 +298,11 @@
   gap: 0.2rem;
   padding: 0.75rem 1rem;
   border-radius: 12px;
-  border: 1px solid var(--color-border, #2a2a3e);
+  border: 1px solid var(--line-strong);
   font-size: 0.9rem;
 }
 
-.insight span { color: var(--color-muted, #888); font-size: 0.82rem; }
+.insight span { color: var(--ink-2); font-size: 0.82rem; }
 .insight_low     { border-color: rgba(62, 224, 143, 0.45); background: rgba(62, 224, 143, 0.08); }
 .insight_typical { border-color: rgba(61, 217, 255, 0.35); background: var(--sky-soft); }
 .insight_high    { border-color: rgba(255, 138, 91, 0.45); background: rgba(255, 138, 91, 0.08); }
@@ -308,7 +311,7 @@
   margin-top: 1rem;
   padding: 0.9rem 1rem;
   border-radius: 12px;
-  border: 1px solid var(--color-border, #2a2a3e);
+  border: 1px solid var(--line-strong);
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -318,7 +321,7 @@
 
 .source {
   font-size: 0.78rem;
-  color: var(--color-muted, #888);
+  color: var(--ink-2);
   margin: 0.25rem 0 0;
 }
 
@@ -342,7 +345,9 @@
   margin-top: 0.3rem;
   font-size: 0.75rem;
   letter-spacing: 0.04em;
-  color: var(--color-muted, #888);
+  color: var(--ink-2);
 }
 
-.hintBad { color: #ff8a5b; }
+.hintBad { color: var(--sunset); }
+
+:global([data-theme="dark"]) .input { color-scheme: dark; }

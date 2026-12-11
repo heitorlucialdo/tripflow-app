@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { tripEstimate, type TripEstimate } from "../lib/api";
-import { supabase } from "../lib/supabase";
+import { watchTables } from "../lib/watch-tables";
 
 const TABLES = ["itinerary_items", "itinerary_votes", "budget_items", "trip_members"];
 
@@ -30,20 +30,8 @@ export function useTripEstimate(tripId: string) {
     setLoading(true);
     reload();
 
-    // Um roteiro novo mexe em dezenas de linhas de uma vez: espera assentar e pede uma vez só
-    let timer = 0;
-    const soon = () => { window.clearTimeout(timer); timer = window.setTimeout(reload, 500); };
-    let channel = supabase.channel(`estimate:${tripId}:${Math.random().toString(36).slice(2)}`);
-    for (const table of TABLES) {
-      channel = channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `trip_id=eq.${tripId}` }, soon);
-    }
-    channel.subscribe();
-
-    return () => {
-      request.current++;
-      window.clearTimeout(timer);
-      supabase.removeChannel(channel);
-    };
+    const stop = watchTables(TABLES, tripId, reload, 500);
+    return () => { request.current++; stop(); };
   }, [tripId, reload]);
 
   return { estimate, loading, error, reload };

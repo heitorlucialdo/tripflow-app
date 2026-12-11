@@ -1580,8 +1580,10 @@ body {
   border: none;
   color: var(--muted);
   cursor: pointer;
-  font-size: .8rem;
-  padding: .2rem .4rem;
+  font-size: .9rem;
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: -.6rem;
   border-radius: 6px;
 }
 .gasto-del:hover { color: #e53935; }
