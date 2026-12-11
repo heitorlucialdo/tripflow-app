@@ -281,6 +281,9 @@ export function Perfil({ onClose }: Props) {
             </div>
 
             <div className={styles.stickyFooter}>
+              <button className={styles.exitBtn} type="button" onClick={onClose}>
+                Sair sem salvar
+              </button>
               <button className={styles.saveBtn} type="submit" disabled={saving || !profile}>
                 {saving ? "Salvando..." : saved ? "Salvo!" : "Salvar perfil"}
               </button>
@@ -337,6 +340,9 @@ export function Perfil({ onClose }: Props) {
             </div>
 
             <div className={styles.stickyFooter}>
+              <button className={styles.exitBtn} type="button" onClick={onClose}>
+                Sair sem salvar
+              </button>
               <button className={styles.saveBtn} type="submit" disabled={saving}>
                 {saving ? "Salvando..." : saved ? "Salvo!" : "Salvar alterações"}
               </button>
