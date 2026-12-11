@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useBackLayer } from "../../hooks/useBackLayer";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { authErrorMessage } from "../../lib/auth-errors";
@@ -22,6 +23,7 @@ export function Login() {
   const [forgotCode, setForgotCode]   = useState("");
   const [forgotErr, setForgotErr]     = useState<string | null>(null);
   const [forgotLoading, setForgotLoading] = useState(false);
+  useBackLayer(forgotOpen ? forgotStep : 0, () => { if (forgotStep === 2) setForgotStep(1); else setForgotOpen(false); });
 
   function openForgot() {
     setForgotOpen(true);

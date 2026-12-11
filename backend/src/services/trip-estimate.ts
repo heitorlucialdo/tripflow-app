@@ -45,7 +45,7 @@ export interface TripEstimate {
   notice: string;
   group: { total: number; outings: number; others: number };
   people: { userId: string; name: string; total: number; outings: number; others: number; skipped: number; categories: Record<string, number> }[];
-  outings: { id: string; day: string; title: string; category: string; perPerson: number; price: number | null; going: string[]; total: number }[];
+  outings: { id: string; day: string; title: string; category: string; perPerson: number; price: number | null; going: string[]; confirmed: number; total: number }[];
   freeOutings: number;
 }
 
@@ -55,10 +55,12 @@ export function estimateTrip({ members, outings, votes, costs }: EstimateInput):
   // Quem ainda não votou entra na conta: só sai quem marcou "Não vou" ou "Vou em outro"
   const out = new Set(votes.filter(v => v.choice !== "vou").map(v => `${v.itemId}|${v.userId}`));
 
+  const yes = new Set(votes.filter(v => v.choice === "vou").map(v => `${v.itemId}|${v.userId}`));
+
   const priced = outings.map(o => {
     const perPerson = o.price ?? averagePrice(o.category, o.costLevel);
     const going = members.filter(m => !out.has(`${o.id}|${m.id}`)).map(m => m.id);
-    return { id: o.id, day: o.day, title: o.title, category: o.category, perPerson, price: o.price, going, total: cents(perPerson * going.length) };
+    return { id: o.id, day: o.day, title: o.title, category: o.category, perPerson, price: o.price, going, confirmed: going.filter(id => yes.has(`${o.id}|${id}`)).length, total: cents(perPerson * going.length) };
   });
   const paid = priced.filter(o => o.perPerson > 0);
 

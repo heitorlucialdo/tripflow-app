@@ -63,7 +63,7 @@ async function request<T>(path: string, init: RequestInit = {}, fallback = "Erro
     throw new ApiError(err.error ?? fallback, res.status);
   }
   const body = await res.json() as T;
-  if (init.method === "POST") notifyTableWrite(null);
+  if (init.method === "POST" || init.method === "PATCH") notifyTableWrite(null);
   return body;
 }
 
@@ -313,7 +313,7 @@ export interface TripEstimate {
   notice: string;
   group: { total: number; outings: number; others: number };
   people: { userId: string; name: string; total: number; outings: number; others: number; skipped: number; categories: Record<string, number> }[];
-  outings: { id: string; day: string; title: string; category: string; perPerson: number; price: number | null; going: string[]; total: number }[];
+  outings: { id: string; day: string; title: string; category: string; perPerson: number; price: number | null; going: string[]; confirmed: number; total: number }[];
   freeOutings: number;
 }
 
@@ -333,4 +333,12 @@ export interface TripBalance {
 export async function tripBalance(tripId: string): Promise<TripBalance> {
   const data = await request<{ data: TripBalance }>(`/budget/balance?trip_id=${tripId}`, {}, "Não consegui calcular quem deve para quem agora.");
   return data.data;
+}
+
+// Devolve quantos passeios não cabiam nas novas datas e foram para o dia mais próximo
+export async function editTrip(tripId: string, input: { name: string; start_date: string; end_date: string }): Promise<number> {
+  const data = await request<{ data: { squeezed: number } }>(
+    `/trips/${tripId}`, { method: "PATCH", body: JSON.stringify(input) }, "Não foi possível salvar a viagem.",
+  );
+  return data.data.squeezed;
 }

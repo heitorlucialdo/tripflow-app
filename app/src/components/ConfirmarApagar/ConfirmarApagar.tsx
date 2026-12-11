@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useBackLayer } from "../../hooks/useBackLayer";
 import styles from "./ConfirmarApagar.module.css";
 
 interface Props {
@@ -12,6 +13,8 @@ interface Props {
 export function ConfirmarApagar({ title, text, onConfirm, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const cancel = useRef<HTMLButtonElement>(null);
+
+  useBackLayer(true, () => { if (!busy) onClose(); });
 
   useEffect(() => {
     cancel.current?.focus();

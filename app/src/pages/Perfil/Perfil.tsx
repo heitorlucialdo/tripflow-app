@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useBackLayer } from "../../hooks/useBackLayer";
 import { useAuth } from "../../hooks/useAuth";
 import { useProfile } from "../../hooks/useProfile";
 import { supabase } from "../../lib/supabase";
@@ -15,6 +16,7 @@ interface Props {
 type Section = "perfil" | "conta";
 
 export function Perfil({ onClose }: Props) {
+  useBackLayer(true, onClose);
   const { user, signOut } = useAuth();
   const { profile, saveProfile } = useProfile();
   const fileRef = useRef<HTMLInputElement>(null);

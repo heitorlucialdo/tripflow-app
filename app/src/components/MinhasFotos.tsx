@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useBackLayer } from "../hooks/useBackLayer";
 import { Icon } from "./Icon";
 import { useLocalPhotos } from "../hooks/useLocalPhotos";
 import { useTripPhotos, type TripPhoto } from "../hooks/useTripPhotos";
@@ -43,6 +44,9 @@ export function MinhasFotos({ trip }: { trip: Trip }) {
   function step(dir: -1 | 1) {
     show(photos[(index + dir + photos.length) % photos.length].id);
   }
+
+  useBackLayer(Boolean(open), () => show(null));
+  useBackLayer(pending.length > 0, () => { if (!progress) setPending([]); });
 
   function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
     setPending(Array.from(e.target.files ?? []));

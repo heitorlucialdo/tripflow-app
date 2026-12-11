@@ -54,7 +54,8 @@ async function loadCandidates(trip: Trip, onProgress: (p: number) => void, { goo
       .sort((a, b) => b.score - a.score)
       .slice(0, 100)
       .map(a => ({ name: a.name, category: a.category, cost: a.cost, lat: a.lat, lng: a.lng, address: a.address, image: a.image || undefined }));
-    candidateCache.set(area, list);
+    // Lista curta é sinal de mapa lento: na próxima vez vale procurar de novo
+    if (list.length >= ENOUGH_PLACES) candidateCache.set(area, list);
     return list;
   } catch {
     return [];

@@ -7,6 +7,7 @@ import { flightsRouter } from "./routes/flights.js";
 import { aiRouter } from "./routes/ai.js";
 import { itineraryRouter } from "./routes/itinerary.js";
 import { budgetRouter } from "./routes/budget.js";
+import { tripsRouter } from "./routes/trips.js";
 import { placesRouter } from "./routes/places.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { requireAuth } from "./middleware/auth.js";
@@ -51,6 +52,7 @@ app.get("/health", (_req, res) => {
 
 app.use("/flights", flightsRouter);
 app.use("/places", placesRouter);
+app.use("/trips", tripsRouter);
 app.use("/ai/itinerary", itineraryRouter);
 app.use("/ai", aiRouter);
 

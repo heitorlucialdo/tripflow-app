@@ -36,6 +36,7 @@ import { ComoVai } from "./components/ComoVai/ComoVai";
 import { Assistente } from "./components/Assistente/Assistente";
 import { readPendingInvite } from "./lib/trip-context";
 import { BoasVindas } from "./components/BoasVindas/BoasVindas";
+import { useBackLayer } from "./hooks/useBackLayer";
 import "./App.css";
 
 const TABS: Tab[] = ["home", "roteiro", "fotos", "gastos", "mapa", "votacao", "orcamento", "passagens"];
@@ -71,6 +72,8 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }
 
+  useBackLayer(Boolean(user) && tab !== "home", () => openTab("home"));
+
   const { activeTrip, loading: tripsLoading, loadFailed, reloadTrips } = useTrip();
 
   // Quem clicou num convite e foi fazer login volta para o convite depois.
@@ -91,6 +94,9 @@ export default function App() {
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
   }, [unreachable, onboardingStep, refreshOnboarding, loadFailed, reloadTrips]);
+
+  // Trocou de viagem ou de datas: o dia aberto na tela pode nem existir mais
+  const tripKey = activeTrip ? `${activeTrip.id}:${activeTrip.start_date}:${activeTrip.end_date}` : "";
 
   const openCreateTrip = useCallback(() => { setShowViagens(false); setShowNova(true); }, []);
 
@@ -236,14 +242,14 @@ export default function App() {
                 onChangeItinerary={() => setShowEstilo(true)}
                 onAskAI={() => setShowAjuste(true)}
               />
-              <RoteiroViagem key={activeTrip.id} trip={activeTrip} onAskAI={() => setShowAjuste(true)} />
+              <RoteiroViagem key={tripKey} trip={activeTrip} onAskAI={() => setShowAjuste(true)} />
               <footer className="site-footer">TripFlow · {activeTrip.name}</footer>
             </>
           )}
           {tab === "gastos"    && <div className="tab-page"><Gastos /></div>}
-          {tab === "mapa"      && <div className="tab-page"><Mapa key={`mapa-${activeTrip.id}`} /></div>}
+          {tab === "mapa"      && <div className="tab-page"><Mapa key={`mapa-${tripKey}`} /></div>}
           {tab === "orcamento" && <div className="tab-page"><Orcamento trip={activeTrip} /></div>}
-          {tab === "votacao"   && <Votacao key={activeTrip.id} trip={activeTrip} onOpenRoteiro={() => openTab("roteiro")} />}
+          {tab === "votacao"   && <Votacao key={tripKey} trip={activeTrip} onOpenRoteiro={() => openTab("roteiro")} />}
           {tab === "fotos"     && <div className="tab-page"><MinhasFotos key={activeTrip.id} trip={activeTrip} /></div>}
 
           <BottomNav tab={tab} setTab={handleTab} onAssistant={() => setShowAssistente(true)} />

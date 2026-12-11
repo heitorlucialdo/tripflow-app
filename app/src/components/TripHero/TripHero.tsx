@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Icon } from "../Icon";
 import { Sheet } from "../Sheet/Sheet";
 import { PlaceSearch } from "../PlaceSearch";
 import { useTrip } from "../../hooks/useTrip";
 import { distanceKm, type GeoResult } from "../../lib/places";
 import { formatDay, memberLabel, type Trip } from "../../lib/trip-context";
+import { EditarViagem } from "../EditarViagem/EditarViagem";
+import { useAuth } from "../../hooks/useAuth";
 import { Avatar } from "../Sheet/Sheet";
 import { resolverAeroporto } from "../../lib/aeroportos";
 import styles from "./TripHero.module.css";
@@ -28,6 +30,9 @@ interface Props {
 type Editing = "origin" | "destination" | null;
 
 export function TripHero({ trip, onBack, onInvite, onBudget, onChangeItinerary, onAskAI }: Props) {
+  const { user } = useAuth();
+  const [editTrip, setEditTrip] = useState(false);
+  const closeEditTrip = useCallback(() => setEditTrip(false), []);
   const { members, updateTrip } = useTrip();
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError]     = useState<string | null>(null);
@@ -55,6 +60,9 @@ export function TripHero({ trip, onBack, onInvite, onBudget, onChangeItinerary, 
         <header className={styles.head}>
           <button type="button" className={styles.back} onClick={onBack}><Icon name="chevron" size={18} /> Início</button>
           <h1>{trip.name}</h1>
+          {user?.id === trip.created_by && (
+            <button type="button" className={styles.back} data-edit onClick={() => setEditTrip(true)}>Editar nome e datas</button>
+          )}
         </header>
         <div className={styles.pass}>
           <div className={styles.routeCard}>
@@ -102,6 +110,8 @@ export function TripHero({ trip, onBack, onInvite, onBudget, onChangeItinerary, 
           <button className={styles.ghost} onClick={onBudget}>Quanto vai custar?</button>
         </div>
       </section>
+
+      {editTrip && <EditarViagem trip={trip} onClose={closeEditTrip} />}
 
       {editing && (
         <Sheet title={editing === "origin" ? "Trocar local de partida" : "Trocar local de chegada"} onClose={() => setEditing(null)}>

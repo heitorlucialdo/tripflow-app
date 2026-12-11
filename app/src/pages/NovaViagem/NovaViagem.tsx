@@ -13,6 +13,7 @@ import { VoicePanel } from "../../components/Voz/VoicePanel";
 import { Icon } from "../../components/Icon";
 import { formatDay, toDayString, type Trip, type TripTier } from "../../lib/trip-context";
 import styles from "./NovaViagem.module.css";
+import { useBackLayer } from "../../hooks/useBackLayer";
 import { locationBlockedMessage } from "../../lib/location-help";
 
 type Step = "destino" | "origem" | "datas" | "hospedagem" | "grupo" | "gostos" | "ritmo" | "estilo" | "gerando" | "pronto" | "amigos";
@@ -255,7 +256,7 @@ export function NovaViagem({ onClose, canSkip = false, onDone }: Props) {
       const found = (await geocode(context ? `${q}, ${context}` : q))
         .filter(r => { const k = `${r.name}|${region(r)}`; if (seen.has(k)) return false; seen.add(k); return true; });
       setResults(found);
-      if (!found.length) setSearchError("Não encontramos esse lugar. Tente escrever de outro jeito.");
+      if (!found.length) setSearchError("Não encontramos esse lugar no Brasil. Tente escrever de outro jeito.");
     } catch {
       setSearchError("Sem conexão com o serviço de mapas. Tente de novo.");
     } finally {
@@ -370,6 +371,15 @@ export function NovaViagem({ onClose, canSkip = false, onDone }: Props) {
     else go("estilo");
   }
 
+  // Com a viagem já criada, voltar nas perguntas criaria outra: só dá para seguir
+  const backSteps = qIndex >= 0 ? (trip ? 0 : qIndex + (onClose ? 1 : 0)) : step === "gerando" ? 3 : step === "pronto" ? 2 : 1;
+  useBackLayer(backSteps, () => {
+    if (qIndex >= 0) back();
+    else if (step === "gerando") stop();
+    else if (step === "pronto") go("amigos");
+    else onDone();
+  });
+
   const hello = firstName ? `vamos, ${firstName}?` : "vamos?";
 
   let body: ReactNode = null;
@@ -379,6 +389,7 @@ export function NovaViagem({ onClose, canSkip = false, onDone }: Props) {
     body = (
       <>
         <h1 className={styles.title}>Para onde<span>{hello}</span></h1>
+        <p className={styles.lead}>Por enquanto, só destinos no Brasil.</p>
         <SearchBox value={query} onChange={changeQuery} onSearch={() => search(query)} busy={searching} placeholder="Cidade, praia ou região" autoFocus />
         {searching && <p className={styles.muted}>Buscando...</p>}
         {searchError && <p className={styles.error}>{searchError}</p>}

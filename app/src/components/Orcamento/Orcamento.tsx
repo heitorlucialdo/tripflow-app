@@ -28,6 +28,12 @@ const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curren
 // Centavos dariam à média uma precisão que ela não tem
 const about = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
+function votesLabel(confirmed: number, pending: number): string {
+  if (confirmed === 0) return "Ninguém votou ainda";
+  const yes = `${confirmed} ${confirmed === 1 ? "vai" : "vão"}`;
+  return pending > 0 ? `${yes} · ${pending} sem votar` : yes;
+}
+
 // IDs de afiliado são opcionais; sem eles os links funcionam normalmente,
 // só não geram comissão.
 const BOOKING_AID = import.meta.env.VITE_AFFILIATE_BOOKING_AID as string | undefined;
@@ -180,7 +186,7 @@ export function Orcamento({ trip }: { trip: Trip }) {
                     <div className={styles.itemText}>
                       <span className={styles.itemTitle}>{o.title}</span>
                       <span className={styles.itemMeta}>
-                        {o.going.length === 0 ? "Ninguém vai" : `${o.going.length} de ${estimate.people.length} ${o.going.length === 1 ? "vai" : "vão"} · grupo ${about(o.total)}`}
+                        {o.going.length === 0 ? "Ninguém vai" : `${votesLabel(o.confirmed, o.going.length - o.confirmed)} · grupo ${about(o.total)}`}
                         {user && !o.going.includes(user.id) && o.going.length > 0 && " · você não vai"}
                       </span>
                       <PrecoPasseio itemId={o.id} title={o.title} price={o.price} onSaved={reload} />

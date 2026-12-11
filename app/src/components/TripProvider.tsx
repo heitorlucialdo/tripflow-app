@@ -49,6 +49,13 @@ export function TripProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { reloadTrips(); }, [reloadTrips]);
 
+  // Alguém do grupo pode ter mudado as datas com o app em segundo plano
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === "visible") reloadTrips(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [reloadTrips]);
+
   // Sem escolha válida guardada (ex.: viagem apagada), abre a mais recente
   const activeTrip = useMemo(
     () => trips.find(t => t.id === activeId) ?? trips[0] ?? null,
@@ -102,8 +109,10 @@ export function TripProvider({ children }: { children: ReactNode }) {
   }, [user, selectTrip]);
 
   const updateTrip = useCallback(async (id: string, patch: TripPatch) => {
-    const { error } = await supabase.from("trips").update(patch).eq("id", id);
+    const { data, error } = await supabase.from("trips").update(patch).eq("id", id).select("id");
     if (error) throw new Error("Não foi possível salvar a viagem.");
+    // Sem permissão, o RLS não dá erro: só não altera nada
+    if (!data?.length) throw new Error("Só quem criou a viagem pode mudar isso.");
     setTrips(prev => prev.map(t => (t.id === id ? { ...t, ...patch } : t)));
   }, []);
 

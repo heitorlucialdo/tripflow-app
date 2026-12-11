@@ -133,7 +133,7 @@ const GONE = /(demolid|extint|desativad|antig[oa] )/i;
 
 async function wikiApi(params: Record<string, string>): Promise<Record<string, WikiPage>> {
   const qs = new URLSearchParams({ action: "query", format: "json", origin: "*", ...params });
-  const res = await fetch("https://pt.wikipedia.org/w/api.php?" + qs.toString());
+  const res = await fetch("https://pt.wikipedia.org/w/api.php?" + qs.toString(), { signal: AbortSignal.timeout(6000) });
   if (!res.ok) throw new Error("Falha ao buscar passeios");
   const data = (await res.json()) as { query?: { pages?: Record<string, WikiPage> } };
   return data.query?.pages ?? {};
@@ -203,47 +203,27 @@ interface OsmElement {
   tags: Record<string, string>;
 }
 
-interface NominatimPoi {
-  osm_type: string;
-  osm_id: number;
-  lat: string;
-  lon: string;
-  name: string;
-  category: string;
-  type: string;
-  extratags?: Record<string, string> | null;
-  address?: Record<string, string>;
-}
-
-// Frases especiais do Nominatim ("[restaurant]") retornam POIs da categoria dentro da viewbox
-const POI_PHRASES = [
-  "restaurant", "fast food", "bar", "nightclub", "cafe", "ice cream",
-  "attraction", "museum", "aquarium", "zoo", "theme park", "park", "viewpoint", "beach", "gallery",
-];
-
 function bbox(lat: number, lng: number, radiusKm: number) {
   const dLat = radiusKm / 111;
   const dLng = radiusKm / (111 * Math.cos((lat * Math.PI) / 180));
   return { south: lat - dLat, west: lng - dLng, north: lat + dLat, east: lng + dLng };
 }
 
-// Reserva 1: Overpass busca por categoria numa consulta só; é lento (até ~30 s), mas traz tudo
+// Overpass: todas as categorias numa consulta só; costuma estar sobrecarregado
 interface OverpassElement extends OsmElement { center?: { lat: number; lon: number } }
 
-async function overpassPois(lat: number, lng: number, radiusKm: number): Promise<OsmElement[] | null> {
+async function overpassPois(lat: number, lng: number, radiusKm: number, signal: AbortSignal): Promise<OsmElement[] | null> {
   const { south, west, north, east } = bbox(lat, lng, radiusKm);
   const area = `(${south},${west},${north},${east})`;
-  const query = `[out:json][timeout:40];(
+  const query = `[out:json][timeout:8];(
     nwr["amenity"~"^(restaurant|fast_food|bar|pub|nightclub|cafe|ice_cream)$"]["name"]${area};
     nwr["tourism"~"^(attraction|museum|aquarium|zoo|theme_park|viewpoint|gallery)$"]["name"]${area};
     nwr["natural"="beach"]["name"]${area};
     nwr["leisure"~"^(park|water_park)$"]["name"]${area};
   );out center tags 500;`;
-  const ctrl = new AbortController();
-  const timer = window.setTimeout(() => ctrl.abort(), 45000);
   try {
     const res = await fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST", body: new URLSearchParams({ data: query }), signal: ctrl.signal,
+      method: "POST", body: new URLSearchParams({ data: query }), signal,
     });
     if (!res.ok) return null;
     const data = (await res.json()) as { elements?: OverpassElement[] };
@@ -252,12 +232,10 @@ async function overpassPois(lat: number, lng: number, radiusKm: number): Promise
       .filter((e) => e.lat !== undefined && e.lon !== undefined);
   } catch {
     return null;
-  } finally {
-    window.clearTimeout(timer);
   }
 }
 
-// Reserva 2: Photon só acha pelo nome, então procura palavras que costumam estar no nome do lugar
+// Photon só acha pelo nome, então procura palavras que costumam estar no nome do lugar
 const PHOTON_SEARCHES: [string, string][] = [
   ["restaurante", "amenity:restaurant"], ["pizzaria", "amenity:restaurant"], ["churrascaria", "amenity:restaurant"],
   ["bar", "amenity:bar"], ["choperia", "amenity:bar"], ["pub", "amenity:pub"],
@@ -270,21 +248,27 @@ interface PhotonPoi {
   geometry: { coordinates: [number, number] };
 }
 
-async function photonPois(lat: number, lng: number, radiusKm: number): Promise<OsmElement[]> {
+// Duas de cada vez: disparar todas juntas fez o Photon parar de responder durante os testes
+const PHOTON_LANES = 2;
+
+async function photonPois(lat: number, lng: number, radiusKm: number, signal: AbortSignal, onProgress?: (done: number, total: number) => void): Promise<OsmElement[]> {
   const { south, west, north, east } = bbox(lat, lng, radiusKm);
-  // Uma por vez: disparar todas juntas fez o Photon parar de responder durante os testes
   const found: PhotonPoi[] = [];
-  for (const [q, tag] of PHOTON_SEARCHES) {
-    try {
-      const res = await fetch("https://photon.komoot.io/api/?" + new URLSearchParams({
-        q, osm_tag: tag, bbox: [west, south, east, north].join(","), limit: "40", lang: "default",
-      }).toString(), { signal: AbortSignal.timeout(8000) });
-      if (res.ok) found.push(...((await res.json()) as { features: PhotonPoi[] }).features);
-    } catch {
-      // Fora do ar ou lento: para aqui e fica com o que já veio
-      break;
+  const queue = [...PHOTON_SEARCHES];
+  let done = 0;
+  async function lane() {
+    for (let next = queue.shift(); next && !signal.aborted; next = queue.shift()) {
+      const [q, tag] = next;
+      try {
+        const res = await fetch("https://photon.komoot.io/api/?" + new URLSearchParams({
+          q, osm_tag: tag, bbox: [west, south, east, north].join(","), limit: "40", lang: "default",
+        }).toString(), { signal });
+        if (res.ok) found.push(...((await res.json()) as { features: PhotonPoi[] }).features);
+      } catch { /* uma busca a menos; as outras seguem até o prazo */ }
+      onProgress?.(++done, PHOTON_SEARCHES.length);
     }
   }
+  await Promise.all(Array.from({ length: PHOTON_LANES }, lane));
   return found.filter((f) => f.properties.name).map((f) => {
     const p = f.properties;
     return {
@@ -300,80 +284,23 @@ async function photonPois(lat: number, lng: number, radiusKm: number): Promise<O
   });
 }
 
+// Reserva de quando o Google falha ou a cota acaba: as duas fontes correm juntas e o prazo é um só.
+// Sem prazo, a pessoa esperava até 40 segundos antes de a IA começar.
+const FALLBACK_MS = 7000;
+
 async function placesAround(lat: number, lng: number, radiusKm: number, onProgress?: (done: number, total: number) => void): Promise<OsmElement[]> {
-  const fromNominatim = await nominatimPois(lat, lng, radiusKm, onProgress);
-  if (fromNominatim) return fromNominatim;
-  onProgress?.(1, 3);
-  const fromOverpass = await overpassPois(lat, lng, radiusKm);
-  onProgress?.(2, 3);
-  const result = fromOverpass && fromOverpass.length ? fromOverpass : await photonPois(lat, lng, radiusKm);
-  onProgress?.(3, 3);
-  return result;
-}
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function nominatimPois(
-  lat: number,
-  lng: number,
-  radiusKm: number,
-  onProgress?: (done: number, total: number) => void,
-): Promise<OsmElement[] | null> {
-  const { south, west, north, east } = bbox(lat, lng, radiusKm);
-  const viewbox = [west, north, east, south].join(",");
-  const out: OsmElement[] = [];
-
-  for (let i = 0; i < POI_PHRASES.length; i++) {
-    // Política de uso do Nominatim: no máximo 1 requisição por segundo
-    if (i > 0) await sleep(1100);
-    onProgress?.(i, POI_PHRASES.length);
-    const params = new URLSearchParams({
-      format: "jsonv2",
-      limit: "50",
-      bounded: "1",
-      viewbox,
-      extratags: "1",
-      addressdetails: "1",
-      "accept-language": "pt-BR",
-      q: `[${POI_PHRASES[i]}]`,
-    });
-    let res: Response;
-    try {
-      res = await fetch("https://nominatim.openstreetmap.org/search?" + params.toString());
-    } catch {
-      if (i === 0) return null;
-      continue;
-    }
-    // Recusa logo na primeira (limite de uso ou bloqueio): não adianta esperar as outras 14
-    if (!res.ok) {
-      if (i === 0) return null;
-      continue;
-    }
-    try {
-      for (const p of (await res.json()) as NominatimPoi[]) {
-        if (!p.name) continue;
-        const a = p.address ?? {};
-        out.push({
-          type: p.osm_type,
-          id: p.osm_id,
-          lat: Number(p.lat),
-          lon: Number(p.lon),
-          tags: {
-            ...(p.extratags ?? {}),
-            name: p.name,
-            [p.category]: p.type,
-            ...(a.road ? { "addr:street": a.road } : {}),
-            ...(a.house_number ? { "addr:housenumber": a.house_number } : {}),
-            ...(a.suburb ? { "addr:suburb": a.suburb } : {}),
-          },
-        });
-      }
-    } catch {
-      continue;
-    }
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), FALLBACK_MS);
+  try {
+    const overpass = overpassPois(lat, lng, radiusKm, ctrl.signal);
+    const photon = photonPois(lat, lng, radiusKm, ctrl.signal, onProgress);
+    // O Overpass traz mais dados; se responder primeiro, vale ele
+    const first = await Promise.race([overpass.then((r) => (r?.length ? r : photon)), photon]);
+    return first.length ? first : (await overpass) ?? [];
+  } finally {
+    window.clearTimeout(timer);
+    ctrl.abort();
   }
-  onProgress?.(POI_PHRASES.length, POI_PHRASES.length);
-  return out;
 }
 
 function osmCategory(t: Record<string, string>): Category {
@@ -431,7 +358,7 @@ async function wikidataImages(ids: string[]): Promise<Record<string, string>> {
       props: "claims",
       ids: ids.slice(i, i + 50).join("|"),
     });
-    const res = await fetch("https://www.wikidata.org/w/api.php?" + params.toString());
+    const res = await fetch("https://www.wikidata.org/w/api.php?" + params.toString(), { signal: AbortSignal.timeout(4000) });
     if (!res.ok) continue;
     const data = (await res.json()) as {
       entities: Record<string, { claims?: { P18?: { mainsnak: { datavalue?: { value: string } } }[] } }>;

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import styles from "./MenuLateral.module.css";
 import { useAuth } from "../../hooks/useAuth";
+import { useBackLayer } from "../../hooks/useBackLayer";
 import { Icon } from "../Icon";
 import { useTrip } from "../../hooks/useTrip";
 
@@ -27,6 +28,8 @@ export function MenuLateral({ open, onClose, onOpenHome, onOpenPerfil, onOpenGru
   const initials = name
     ? name.split(" ").map((w: string) => w[0]).slice(0, 2).join("").toUpperCase()
     : email[0]?.toUpperCase() ?? "?";
+
+  useBackLayer(open, onClose);
 
   useEffect(() => {
     if (open) {

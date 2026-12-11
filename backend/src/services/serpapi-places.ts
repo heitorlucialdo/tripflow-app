@@ -76,7 +76,7 @@ async function search(query: string, max: number, area?: Area): Promise<RealPlac
   url.searchParams.set("gl", "br");
   url.searchParams.set("api_key", key);
 
-  const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(`Busca de lugares respondeu ${res.status}`);
 
   const data = responseSchema.parse(await res.json());

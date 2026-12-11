@@ -51,7 +51,7 @@ export function ConvidarAmigos({ trip, canInvite }: { trip: Pick<Trip, "id" | "n
   return (
     <>
       <p className={styles.hint}>
-        Um único link serve para o grupo todo e vale por {INVITE_DAYS} dias. Quem abrir entra direto, mesmo sem ter conta.
+        Um único link serve para o grupo todo e vale por {INVITE_DAYS} dias. Quem ainda não tem conta cria uma na hora e já entra na viagem.
       </p>
       {!link && (
         <button className={styles.primaryBtn} onClick={generateLink} disabled={creating}>

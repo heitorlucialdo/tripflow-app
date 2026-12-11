@@ -139,11 +139,11 @@
 .stub dt { font-size: 0.7rem; font-weight: 600; color: var(--ink-3); }
 .stub dd { margin: 0; font: 700 var(--text-sm) var(--font-mono); text-transform: uppercase; color: var(--ink); }
 
-.members { display: flex; align-items: center; gap: var(--space-3); }
+.members { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .avatars { display: flex; }
 .avatarRing { display: inline-flex; border-radius: 50%; border: 2px solid var(--night); margin-left: -10px; }
 .avatarRing:first-child { margin-left: 0; }
-.count { flex: 1; font-size: var(--text-sm); color: var(--ink-2); }
+.count { flex: 1; white-space: nowrap; font-size: var(--text-sm); color: var(--ink-2); }
 
 .inviteMini {
   display: inline-flex;
@@ -151,6 +151,8 @@
   gap: 4px;
   min-height: 40px;
   padding: 0 14px;
+  flex-shrink: 0;
+  white-space: nowrap;
   border-radius: var(--radius-sm);
   border: 1px dashed var(--sky);
   background: var(--sky-soft);

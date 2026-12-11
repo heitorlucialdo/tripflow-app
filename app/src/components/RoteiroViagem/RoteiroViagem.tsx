@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { PrecoPasseio } from "../PrecoPasseio/PrecoPasseio";
+import { HorarioPasseio } from "../HorarioPasseio/HorarioPasseio";
 import { ConfirmarApagar } from "../ConfirmarApagar/ConfirmarApagar";
 import { Icon, type IconName } from "../Icon";
 import type { ItemCategory } from "../../lib/api";
@@ -70,9 +71,10 @@ interface CardProps {
   onMove: (dir: -1 | 1) => void;
   onChangeDay: (day: string) => void;
   onRemove: () => void;
+  onTime: (time: string | null) => Promise<boolean>;
 }
 
-function ItemCard({ item, city, first, last, days, onMove, onChangeDay, onRemove }: CardProps) {
+function ItemCard({ item, city, first, last, days, onMove, onChangeDay, onRemove, onTime }: CardProps) {
   const { open, toggle, ref } = useExpandable<HTMLLIElement>(`roteiro:${item.id}`);
   const [details, setDetails] = useState<PlaceDetails | null>(null);
   const info = CATEGORY_INFO[item.category] ?? CATEGORY_INFO.passeio;
@@ -131,6 +133,7 @@ function ItemCard({ item, city, first, last, days, onMove, onChangeDay, onRemove
             {duration(item.duration_min) && <div><dt>⏱️ Tempo</dt><dd>{duration(item.duration_min)}</dd></div>}
             {item.start_time && <div><dt>🕒 Horário</dt><dd>{item.start_time.slice(0, 5)}</dd></div>}
           </dl>
+          <HorarioPasseio title={item.title} time={item.start_time} onSave={onTime} />
           <PrecoPasseio itemId={item.id} title={item.title} price={item.price_per_person} />
 
           {item.lat !== null && item.lng !== null && (
@@ -267,6 +270,20 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
     if (results2.some(r => r.error)) setError("Não foi possível reordenar.");
   }
 
+  // O dia segue o relógio: quem mudou de horário vai para o lugar certo na lista
+  async function changeTime(item: ItineraryItem, next: string | null): Promise<boolean> {
+    const { data, error: err } = await supabase.from("itinerary_items").update({ start_time: next }).eq("id", item.id).select("id");
+    if (err || !data?.length) return false;
+    const key = (i: ItineraryItem) => i.start_time?.slice(0, 5) ?? "99";
+    const ordered = items.map(i => (i.id === item.id ? { ...i, start_time: next } : i)).sort((a, b) => key(a).localeCompare(key(b)));
+    const saved = await Promise.all(ordered
+      .map((it, pos) => ({ it, pos }))
+      .filter(({ it, pos }) => it.position !== pos)
+      .map(({ it, pos }) => supabase.from("itinerary_items").update({ position: pos }).eq("id", it.id)));
+    if (saved.some(r => r.error)) setError("O horário foi salvo, mas não foi possível reordenar o dia.");
+    return true;
+  }
+
   async function changeDay(item: ItineraryItem, newDay: string) {
     const target = rows.filter(r => r.day === newDay);
     const pos = target.reduce((m, i) => Math.max(m, i.position), -1) + 1;
@@ -329,6 +346,7 @@ export function RoteiroViagem({ trip, onAskAI }: { trip: Trip; onAskAI?: () => v
                 onMove={(dir) => move(item, dir)}
                 onChangeDay={(d) => changeDay(item, d)}
                 onRemove={() => setRemoving(item)}
+                onTime={(t) => changeTime(item, t)}
               />
             </Fragment>
           );

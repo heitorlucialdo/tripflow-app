@@ -1,5 +1,6 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { useOpenPanel } from "../hooks/useExpandable";
+import { useBackLayer } from "../hooks/useBackLayer";
 import { useAuth } from "../hooks/useAuth";
 import { useTrip } from "../hooks/useTrip";
 import { useTripBalance } from "../hooks/useTripBalance";
@@ -28,7 +29,8 @@ interface ExpenseItem {
   pagadorId: string;
   participantes: string[];
   data: string;
-  canRemove: boolean;
+  dia: string;
+  canEdit: boolean;
 }
 
 interface SettlementItem {
@@ -69,12 +71,13 @@ interface ViewProps {
   me?: string | null;
   pixDescription?: string;
   onAdd: (g: NewExpense) => Promise<void> | void;
+  onEdit: (id: string, g: NewExpense) => Promise<void> | void;
   onRemove: (id: string) => Promise<void> | void;
   actions?: SettlementActions;
   renderQuickEntry?: (fill: (d: ExpenseDraft) => void) => ReactNode;
 }
 
-function GastosView({ people, former, gastos, balance, balanceError, onRetryBalance, acertos = [], me = null, pixDescription, onAdd, onRemove, actions, renderQuickEntry }: ViewProps) {
+function GastosView({ people, former, gastos, balance, balanceError, onRetryBalance, acertos = [], me = null, pixDescription, onAdd, onEdit, onRemove, actions, renderQuickEntry }: ViewProps) {
   const ids = people.map(p => p.id);
   const everyone = [...people, ...former];
   const [tab, setTab]               = useState<"lista" | "novo" | "divisao">("lista");
@@ -86,6 +89,7 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
   const [data, setData]             = useState(toDayString(new Date()));
   const [saving, setSaving]         = useState(false);
   const [error, setError]           = useState<string | null>(null);
+  const [editing, setEditing]       = useState<ExpenseItem | null>(null);
   const [removing, setRemoving]     = useState<ExpenseItem | null>(null);
   const [openPanel, setPixOpen]     = useOpenPanel();
   const pixOpen = openPanel?.startsWith("pix:") ? openPanel.slice(4) : null;
@@ -93,7 +97,37 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
 
   const nome = (id: string) => everyone.find(p => p.id === id)?.label ?? "Ex-membro";
 
+  // Num gasto antigo, quem saiu do grupo continua na conta até alguém tirar
+  const kept = editing ? [editing.pagadorId, ...editing.participantes].filter(id => !ids.includes(id)) : [];
+  const choices: Person[] = [...people, ...[...new Set(kept)].map(id => ({ id, label: nome(id), pixKey: null }))];
+
+  function clearForm() {
+    setEditing(null);
+    setDescricao(""); setValor(""); setCategoria(CATEGORIAS[0]); setPartic(ids);
+    setPagador(me && ids.includes(me) ? me : ids[0] ?? "");
+    setData(toDayString(new Date()));
+    setError(null);
+  }
+
+  function startEdit(g: ExpenseItem) {
+    setEditing(g);
+    setDescricao(g.descricao); setValor(moneyText(g.valor)); setCategoria(g.categoria);
+    setPagador(g.pagadorId); setPartic(g.participantes); setData(g.dia);
+    setError(null);
+    setTab("novo");
+    window.scrollTo({ top: 0 });
+  }
+
+  // Sair da edição não pode deixar o gasto antigo preenchido como se fosse um novo
+  function openTab(next: "lista" | "novo" | "divisao") {
+    if (editing) clearForm();
+    setTab(next);
+  }
+
+  useBackLayer(Boolean(editing), () => openTab("lista"));
+
   function fillFromDraft(d: ExpenseDraft) {
+    setEditing(null);
     setDescricao(d.descricao);
     setValor(moneyText(d.valor));
     setCategoria(CATEGORIAS.includes(d.categoria) ? d.categoria : "Outros");
@@ -111,8 +145,10 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
     if (!descricao.trim() || !valorNum || participantes.length === 0 || !pagador) return;
     setSaving(true); setError(null);
     try {
-      await onAdd({ descricao: descricao.trim(), valor: valorNum, categoria, pagadorId: pagador, participantes, data });
-      setDescricao(""); setValor(""); setPartic(ids);
+      const gasto = { descricao: descricao.trim(), valor: valorNum, categoria, pagadorId: pagador, participantes, data };
+      if (editing) await onEdit(editing.id, gasto);
+      else await onAdd(gasto);
+      clearForm();
       setTab("lista");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível salvar.");
@@ -166,9 +202,9 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
       </div>
 
       <div className="gastos-tabs">
-        <button className={`gastos-tab ${tab === "lista" ? "active" : ""}`}   onClick={() => setTab("lista")}>Lista</button>
-        <button className={`gastos-tab ${tab === "novo" ? "active" : ""}`}    onClick={() => setTab("novo")}>Novo</button>
-        <button className={`gastos-tab ${tab === "divisao" ? "active" : ""}`} onClick={() => setTab("divisao")}>Quem deve</button>
+        <button className={`gastos-tab ${tab === "lista" ? "active" : ""}`}   onClick={() => openTab("lista")}>Lista</button>
+        <button className={`gastos-tab ${tab === "novo" ? "active" : ""}`}    onClick={() => openTab("novo")}>Novo</button>
+        <button className={`gastos-tab ${tab === "divisao" ? "active" : ""}`} onClick={() => openTab("divisao")}>Quem deve</button>
       </div>
 
       {error && <p className="gastos-vazio" style={{ color: "var(--sunset)" }}>{error}</p>}
@@ -188,8 +224,11 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
               </div>
               <div className="gasto-right">
                 <span className="gasto-valor">{brl(g.valor)}</span>
-                {g.canRemove && (
+                {g.canEdit && (
+                  <div className="gasto-acoes">
+                  <button className="gasto-edit" onClick={() => startEdit(g)} aria-label={`Editar ${g.descricao}`}>Editar</button>
                   <button className="gasto-del" onClick={() => setRemoving(g)} title="Remover" aria-label="Remover gasto">✕</button>
+                  </div>
                 )}
               </div>
             </div>
@@ -208,6 +247,7 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
 
       {tab === "novo" && (
         <div className="gasto-form">
+          {editing && <h3 className="divisao-sub">Editar gasto</h3>}
           <label className="gasto-label">
             Descrição
             <input className="gasto-input" placeholder="Ex: Almoço no Parque Lage" value={descricao}
@@ -235,7 +275,7 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
             <label className="gasto-label" style={{ flex: 1 }}>
               Quem pagou?
               <select className="gasto-input" value={pagador} onChange={e => setPagador(e.target.value)}>
-                {people.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                {choices.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
               </select>
             </label>
             <label className="gasto-label" style={{ flex: 1 }}>
@@ -247,7 +287,7 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
           <div className="gasto-label">
             Dividir entre:
             <div className="gasto-participantes">
-              {people.map(p => (
+              {choices.map(p => (
                 <label key={p.id} className={`gasto-check-label ${participantes.includes(p.id) ? "checked" : ""}`}>
                   <input
                     type="checkbox"
@@ -262,8 +302,9 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
 
           <button className="gasto-btn-add" onClick={addGasto}
             disabled={saving || !descricao.trim() || !valorNum || participantes.length === 0 || !pagador}>
-            {saving ? "Salvando..." : "✓ Adicionar gasto"}
+            {saving ? "Salvando..." : editing ? "Salvar mudanças" : "✓ Adicionar gasto"}
           </button>
+          {editing && <button className="gastos-tab" style={{ minHeight: 44 }} onClick={() => openTab("lista")} disabled={saving}>Cancelar</button>}
         </div>
       )}
 
@@ -468,7 +509,8 @@ function TripGastos({ trip }: { trip: Trip }) {
         pagadorId: e.paid_by,
         participantes: e.participants,
         data: formatDay(e.date, { day: "2-digit", month: "2-digit" }),
-        canRemove: isAdmin || me === e.paid_by || me === e.created_by,
+        dia: e.date,
+        canEdit: isAdmin || me === e.paid_by || me === e.created_by,
       }))}
       acertos={settlements.map(s => ({
         id: s.id, from: s.from_user, to: s.to_user, amount: Number(s.amount), confirmed: Boolean(s.confirmed_at),
@@ -486,6 +528,18 @@ function TripGastos({ trip }: { trip: Trip }) {
         }),
         "Não foi possível salvar o gasto.",
       )}
+      onEdit={async (id, g) => {
+        const { data, error } = await supabase.from("expenses").update({
+          description: g.descricao,
+          amount: g.valor,
+          category: g.categoria,
+          paid_by: g.pagadorId,
+          participants: g.participantes,
+          date: g.data,
+        }).eq("id", id).select("id");
+        // Sem permissão, o RLS não dá erro: só não altera nada
+        if (error || !data?.length) throw new Error("Não foi possível salvar o gasto.");
+      }}
       onRemove={id => check(supabase.from("expenses").delete().eq("id", id), "Não foi possível remover.")}
       actions={actions}
       renderQuickEntry={fill => <LancamentoRapido tripId={trip.id} onDraft={fill} />}

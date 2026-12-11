@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { useBackLayer } from "../../hooks/useBackLayer";
 import { Icon } from "../Icon";
 import styles from "./Sheet.module.css";
 
@@ -9,6 +10,8 @@ interface Props {
 }
 
 export function Sheet({ title, onClose, children }: Props) {
+  useBackLayer(true, onClose);
+
   useEffect(() => {
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
