@@ -15,7 +15,7 @@ const placeSchema = z.object({
   reviews:         z.number().optional(),
   price:           z.string().optional(),
   address:         z.string().optional(),
-  operating_hours: z.record(z.string()).optional(),
+  operating_hours: z.record(z.string(), z.string()).optional(),
   gps_coordinates: z.object({ latitude: z.number(), longitude: z.number() }).optional(),
   types:           z.array(z.string()).optional(),
   description:     z.string().optional().catch(undefined),
@@ -29,7 +29,7 @@ const responseSchema = z.object({
   local_results: z.array(placeSchema).optional(),
   place_results: placeSchema.extend({
     type:  z.union([z.string(), z.array(z.string())]).optional().transform(t => (Array.isArray(t) ? t[0] : t)),
-    hours: z.array(z.record(z.string())).optional().catch(undefined),
+    hours: z.array(z.record(z.string(), z.string())).optional().catch(undefined),
   }).optional(),
   error: z.string().optional(),
 });
