@@ -10,7 +10,7 @@ import styles from "./Aceite.module.css";
 const SUMMARY = [
   { emoji: "📍", title: "Você liga a localização", text: "Criptografada, só para o grupo." },
   { emoji: "✨", title: "A IA lê o que você envia", text: "O chat vai para a OpenAI, nos EUA." },
-  { emoji: "🪪", title: "CPF e nascimento", text: "Para sua conta. O grupo não vê." },
+  { emoji: "🪪", title: "Data de nascimento", text: "Para confirmar seus 18 anos. O grupo não vê." },
   { emoji: "👥", title: "O grupo vê a viagem", text: "Fotos, gastos, votos e roteiro." },
 ];
 
@@ -152,12 +152,12 @@ function Identidade({ email, onSaved, onSignOut }: StepProps & { email: string }
     const birthDate = parseBirth(birth);
     const fullName = name.trim().replace(/\s+/g, " ");
     if (!fullName) { setError("Escreva seu nome."); return; }
-    if (!isValidCpf(cpf.replace(/\D/g, ""))) { setError(IDENTITY_ERRORS.invalid_cpf); return; }
+    if (cpf && !isValidCpf(cpf.replace(/\D/g, ""))) { setError(IDENTITY_ERRORS.invalid_cpf); return; }
     if (!birthDate) { setError(IDENTITY_ERRORS.invalid_birth_date); return; }
 
     setBusy(true);
     setError(null);
-    // O nome vai antes: salvar o CPF conclui o cadastro e fecha esta tela
+    // O nome vai antes: salvar o nascimento conclui o cadastro e fecha esta tela
     if (fullName !== profile?.name) {
       const nameErr = await saveProfile({ name: fullName });
       const { error: authErr } = await supabase.auth.updateUser({ data: { full_name: fullName } });
@@ -193,9 +193,9 @@ function Identidade({ email, onSaved, onSignOut }: StepProps & { email: string }
           <small>É o e-mail que você usa para entrar.</small>
         </label>
         <label className={styles.field}>
-          <span>CPF</span>
+          <span>CPF (opcional)</span>
           <input value={cpf} onChange={e => setCpf(formatCpf(e.target.value))} inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" />
-          <small>Para confirmar quem é você e evitar contas falsas.</small>
+          <small>Ajuda a evitar contas repetidas. Se preferir, deixe em branco.</small>
         </label>
         <label className={styles.field}>
           <span>Data de nascimento</span>
@@ -203,12 +203,12 @@ function Identidade({ email, onSaved, onSignOut }: StepProps & { email: string }
           <small>Para confirmar que você tem 18 anos ou mais.</small>
         </label>
 
-        <p className={styles.private}><span aria-hidden="true">🔒</span> O grupo não vê seu CPF nem seu nascimento. Confira bem: depois de salvos, esses dois não mudam pelo app.</p>
+        <p className={styles.private}><span aria-hidden="true">🔒</span> O grupo não vê seu CPF nem seu nascimento. Confira bem: depois de salvos, eles não mudam pelo app.</p>
       </div>
 
       <footer className={styles.footer}>
         {error && <p className={styles.error} role="alert">{error}</p>}
-        <button type="submit" className={styles.cta} disabled={busy || loading || !name.trim() || cpf.length < 14 || birth.length < 10}>
+        <button type="submit" className={styles.cta} disabled={busy || loading || !name.trim() || birth.length < 10}>
           {busy ? "Salvando..." : "Concluir"}
         </button>
         <button type="button" className={styles.leave} onClick={onSignOut}>Sair da conta</button>

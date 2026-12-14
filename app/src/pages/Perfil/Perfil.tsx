@@ -253,12 +253,13 @@ export function Perfil({ onClose }: Props) {
               </div>
 
               <div className={styles.fieldGroup}>
-                <label className={styles.label}>CPF e nascimento</label>
+                <label className={styles.label}>{profile?.cpf ? "CPF e nascimento" : "Nascimento"}</label>
                 <div className={styles.inputWrap}>
-                  <input className={styles.input} disabled aria-label="CPF e data de nascimento"
-                    value={profile?.cpf && profile.birth_date
-                      ? `${maskCpf(profile.cpf)} · ${formatDay(profile.birth_date, { day: "2-digit", month: "2-digit", year: "numeric" })}`
-                      : ""} />
+                  <input className={styles.input} disabled aria-label={profile?.cpf ? "CPF e data de nascimento" : "Data de nascimento"}
+                    value={[
+                      profile?.cpf && maskCpf(profile.cpf),
+                      profile?.birth_date && formatDay(profile.birth_date, { day: "2-digit", month: "2-digit", year: "numeric" }),
+                    ].filter(Boolean).join(" · ")} />
                 </div>
                 <p className={styles.fieldHint}>Só você vê. Para corrigir, fale com a gente.</p>
               </div>

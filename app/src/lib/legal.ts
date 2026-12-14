@@ -63,7 +63,7 @@ export const LEGAL_DOCS: Record<LegalDocId, LegalDoc> = {
       ] },
       { title: "2. O que usamos e para quê", items: [
         "Nome, e-mail e foto de perfil: criar sua conta e mostrar você ao grupo.",
-        "CPF: confirmar quem é você e evitar contas repetidas ou falsas. Outros membros não veem.",
+        "CPF: opcional. Ajuda a evitar contas repetidas ou falsas. Outros membros não veem.",
         "Data de nascimento: confirmar que você tem 18 anos ou mais. Outros membros não veem.",
         "Telefone e e-mail de emergência: opcionais. Outros membros não veem.",
         "Chave Pix: opcional. Aparece para quem viaja com você, para o acerto de contas.",
