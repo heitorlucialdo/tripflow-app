@@ -1,5 +1,15 @@
 # CLAUDE.md — Regras de Trabalho
 
+## Regra principal — executar o PLAN.md
+
+O objetivo agora é publicar o app na App Store e no Google Play em 25/01/2027. O passo a passo está no [PLAN.md](./PLAN.md).
+
+- Trabalhar só na próxima tarefa aberta do plano, na ordem das fases; dentro da fase, P0 antes de P1.
+- Pedido ou ideia fora do plano: anotar em "Fora do plano" e perguntar ao Heitor antes de fazer qualquer coisa.
+- Ao terminar uma tarefa: marcar `[x]` no PLAN.md com "feito em DD/MM" e o que ficou pendente, no mesmo commit da mudança.
+- Tarefa que depende do Heitor (contas, pagamentos, senhas, decisões): avisar o que falta e seguir para a próxima que não depende dele.
+- Toda sessão começa com o resumo do plano gerado por `.claude/hooks/proxima-tarefa.sh`.
+
 ## Stack
 
 React 19 + Vite PWA (`app/`) | Node.js 20 + Express + Prisma (`backend/`) | Supabase Postgres + Auth + Storage + Realtime

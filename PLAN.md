@@ -1,193 +1,209 @@
-# PLAN — Roadmap do Produto
+# PLAN — TripFlow nas lojas (Android e iOS)
 
-Para detalhes técnicos de cada item, consulte [SPEC.md](./SPEC.md).
+**Meta:** publicar na App Store e no Google Play em **25/01/2027**, cobrando, com LGPD e segurança em ordem.
+Plano refeito em 16/12/2026. O plano antigo está no histórico do git; o que sobrou dele está em "Fora do plano".
 
----
+**Como ler cada tarefa:** `prioridade · prazo · quem · tarefa — detalhe`
 
-## Concluído — Frontend local (sem backend)
+- **P0**: trava o lançamento. Sem ela não publica.
+- **P1**: importante. Fazer antes do lançamento se der tempo.
+- **P2**: pode ficar para depois do lançamento.
+- **Quem**: Heitor, Claude, Heitor e Claude, ou Equipe (Heitor, Kimura e quem mais decidir).
 
-- [x] Globe 3D com adaptação dark/light mode
-- [x] Roteiro por dia (hardcoded em `data.ts` — trip demo Rio/2026)
-- [x] Checklist de lugares (persiste em localStorage)
-- [x] Divisão de gastos entre amigos (persiste em localStorage)
-- [x] Fotos durante a viagem (persiste em IndexedDB local)
-- [x] Modo ao Vivo — geolocalização com roteiro do dia
-- [x] Mapa interativo (Leaflet) com todos os pins do roteiro
-- [x] Galeria de memórias estáticas
-- [x] PWA instalável (manifest + Workbox)
-- [x] Dark/light mode persistido
-- [x] Bottom nav responsivo
+**Regras do plano** (valem para o Claude e para quem trabalhar no projeto):
 
----
-
-## Fase 1 — Infraestrutura do Projeto
-
-- [x] SPEC.md — especificação técnica
-- [x] PLAN.md — este arquivo
-- [x] CLAUDE.md — regras para o Claude
-- [x] .gitignore (raiz)
-- [x] .claudeignore
-- [x] .claude/agents/ (backend-dev, frontend-dev, db-architect)
-- [x] Schema SQL completo em `supabase/migrations/`
-- [x] `package.json` do backend com dependências iniciais
+1. Seguir a ordem das fases. Dentro da fase, primeiro P0, depois P1.
+2. Ao terminar, marcar `[x]` e trocar o detalhe por "feito em DD/MM" e o que ficou pendente.
+3. Ideia ou pedido novo que não está aqui vai para "Fora do plano" e só entra se o Heitor mandar.
+4. Tarefa travada esperando o Heitor: avisar e passar para a próxima que não depende dele.
 
 ---
 
-## Fase 2 — Auth + Grupos + Convites
+## Como o site vira app
 
-- [x] Configurar Google OAuth no Supabase dashboard
-- [x] Criar tabelas: `profiles`, `trips`, `trip_members`, `invites`
-- [x] Trigger automático: criar `profiles` row no signup
-- [x] Tela de login (Google OAuth)
-- [x] Tela de criação de trip (nome, origem, destino, datas)
-- [x] Sistema de convites: gerar link com token único
-- [x] Tela de aceitação de convite (`/invite/{token}`)
-- [x] Supabase SDK instalado no frontend (`@supabase/supabase-js`)
+O app continua sendo o mesmo React de hoje. O **Capacitor** coloca esse app dentro de uma "casca" nativa, uma para Android e outra para iOS. Não precisa reescrever nada.
 
----
+- **iOS, com o Xcode** (já instalado: Xcode 27.3)
+  1. `npx cap open ios` abre o projeto no Xcode.
+  2. Escolher um iPhone do simulador no topo da janela e apertar ▶. O app abre no simulador do Mac.
+  3. iPhone de verdade: ligar no cabo, ativar o Modo Desenvolvedor no iPhone, escolher ele no topo e apertar ▶. Funciona com Apple ID grátis, mas a instalação vence em 7 dias.
+  4. Depois da conta paga: em *Signing & Capabilities*, escolher o time da ZordIA.
+  5. Enviar: *Product > Archive > Distribute App > App Store Connect*. Em minutos aparece no TestFlight para testar e depois vai para análise.
+- **Android, com o Android Studio** (falta instalar; o Xcode não faz Android)
+  1. `npx cap open android` abre o projeto.
+  2. ▶ roda no emulador ou num Android ligado no cabo.
+  3. Enviar: *Build > Generate Signed App Bundle* gera o arquivo `.aab` que vai para o Google Play.
+  4. A chave de assinatura fica guardada fora do GitHub, com cópia segura.
 
-## Fase 3 — Dados Compartilhados em Tempo Real
-
-- [x] Fotos: migrar de IndexedDB → Supabase Storage + tabela `photos`
-- [x] Fotos: Realtime subscription para o grupo ver uploads em tempo real
-- [x] Gastos: migrar de localStorage → tabela `expenses`
-- [ ] Checklist: migrar de localStorage → tabela `checklist_items`
-- [ ] Todos os dados filtrados por `trip_id` (isolados por grupo)
+**Atenção ao identificador do app** (ex.: `br.com.zordia.nomedoapp`): depois que o app é criado nas lojas ele nunca mais muda. Por isso ele espera o nome novo. Até lá usamos um provisório só no computador.
 
 ---
 
-## Fase 4 — Localização em Tempo Real
+## Quanto custa
 
-- [x] Criptografia AES-256 da lat/lng no cliente antes de enviar
-- [x] Publicar localização na tabela `locations` a cada 30s (opt-in)
-- [x] Supabase Realtime: receber posição dos amigos
-- [x] UI: mostrar membros do grupo no mapa (Leaflet) em tempo real
-- [ ] Trigger Postgres: remover localização após 5 min sem update
+Valores pesquisados em 14 e 16/12/2026. Real calculado com dólar a R$ 5,50, só como exemplo.
 
----
+**Para abrir**
 
-## Fase 5 — Backend Node.js + Busca de Passagens
+| Item | Valor | Observação |
+|---|---|---|
+| Apple Developer | US$ 99 por ano (≈ R$ 545) | Conta da empresa ZordIA |
+| Google Play | US$ 25 uma vez (≈ R$ 138) | Conta da empresa ZordIA |
+| Número D-U-N-S | Grátis | Pedir pela página da Apple. Não pagar intermediários |
+| Domínio .com.br | R$ 40 por ano | No registro.br |
+| E-mail no domínio | ≈ R$ 33 por pessoa por mês | Google Workspace Business Starter no plano anual (R$ 39 no mensal) |
+| Contador e advogado | Pedir orçamento | Advogado só para revisar termos e política |
 
-- [x] Setup: Express + TypeScript + Prisma + JWT middleware
-- [x] Prisma schema apontando para Supabase Postgres
-- [ ] Upstash Redis para cache
-- [ ] `GET /flights/search` — integração Amadeus API
-  - Campos: origem (IATA), destino (IATA), data, nº de passageiros
-  - Autocomplete de aeroportos no frontend
-  - Resultados: preço, escalas, duração, companhia
-- [x] Tela de busca de passagens no frontend
+**Todo mês, depois de abrir**
 
----
+| Item | Valor | Por quê |
+|---|---|---|
+| Vercel Pro | US$ 20 por pessoa | O plano grátis não permite uso comercial |
+| Supabase Pro | US$ 25 | Backup diário, não pausa, mais conexões e mais espaço para fotos |
+| SerpApi | US$ 25 (1.000 buscas) | Busca de lugares e passagens. O grátis tem só 250 por mês |
+| Mapas e rotas | A comparar | Os servidores comunitários de hoje podem cortar um app comercial |
+| IA (OpenAI) | Por uso, menos de 1 centavo de dólar por roteiro | Estimativa. Colocar teto de US$ 20 por mês no começo |
+| RevenueCat | Grátis até US$ 2.500 por mês em vendas | Liga a compra nas duas lojas |
+| Sentry | Grátis no começo | Avisa quando o app dá erro |
 
-## Fase 6 — Inteligência Artificial
+**Resumo:** cerca de **R$ 720 para abrir** (sem contador e advogado) e cerca de **US$ 70 + R$ 33 por mês** (≈ R$ 420) antes de mapas e IA.
 
-- [x] `POST /ai/suggest` — roteiro sugerido com base em destino/interesses/orçamento
-- [x] `POST /ai/chat` — chat contextual com dados reais da trip
-- [x] Tela de IA no frontend (chat + sugestões)
-- [ ] Ação: aceitar sugestão da IA → adiciona ao checklist da trip
-
----
-
-## MVP — entrega em 20/12/2026
-
-Pedido do Heitor em 06/12/2026 (áudio). Situação conferida no código nesse dia.
-
-**1. Destravar (06 e 07/12)**
-- [x] Supabase no ar; backend conecta pelo pooler (IPv4) em vez do endereço direto (só IPv6)
-- [x] Chave nova da OpenAI e modelo `gpt-6-luna` (o `gpt-4.1-mini` desliga em 14/01/2027)
-- [x] Banco conferido: tem todas as tabelas, colunas e funções que o app usa hoje
-- [x] `015_perfis_so_do_grupo.sql` aplicada: e-mail e Pix só aparecem para quem viaja junto
-- [x] Passagens: `SERPAPI_KEY` em `backend/.env`, plano grátis de 250 buscas por mês, dividido com a busca de lugares do chat
-
-**2. Funcionalidades (08 a 13/12)**
-- [x] Fotos: galeria do grupo no Supabase, com bucket privado e exclusão (falta testar com 2 contas)
-- [x] Convite exige conta; saiu a entrada sem cadastro
-- [x] Busca de lugar no roteiro com serviço reserva
-- [x] Rotas: traçar caminho, distância e tempo entre os passeios do dia
-- [ ] Lugares: serviço de mapas estável, com preço e horário reais
-- [x] Chat da IA: aceita foto, PDF e Word; consulta lugares reais (nota, endereço, horário e preço quando existe)
-- [x] Chat da IA: remover gasto e passeio, com botão de confirmação
-- [x] `017_exclusao_ao_vivo.sql` aplicada: gasto, acerto, passeio ou orçamento apagado some na hora para o grupo (falta testar com 2 celulares)
-- [ ] Voz: transcrever no servidor, para não depender do navegador
-- [ ] Remover foto de perfil; editar gasto
-
-**3. Conta e LGPD (14 e 15/12)**
-- [x] Termos de uso e política de privacidade escritos (`app/src/lib/legal.ts`, públicos em `/termos` e `/privacidade`)
-- [x] Responsável (ZordIA) e e-mail de contato nos textos
-- [ ] Incluir o CNPJ da ZordIA nos textos; revisão de advogado
-- [x] Tela de aceite antes de usar o app, com data e versão; novidades e ofertas é opção separada
-- [x] `018_lgpd_aceite_e_identidade.sql` aplicada
-- [x] `020_consentimento_localizacao.sql` aplicada: sem autorização o banco recusa a posição
-- [x] Consentimento separado para localização; avisar que textos, fotos e PDFs vão para a OpenAI
-- [x] Excluir conta e baixar meus dados (Perfil, aba Conta; `019_excluir_conta.sql` aplicada). Nos gastos fica só o nome; nome e e-mail para contato só de quem autorizou novidades (`marketing_contacts`)
-- [ ] Testar a exclusão com uma conta de teste real, incluindo fotos
-- [x] CPF e data de nascimento obrigatórios no primeiro acesso (decisão do Heitor, 07/12/2026)
-
-**4. Testar e publicar (16 a 20/12)**
-- [ ] Testar com 2 celulares: cadastro, Google, convite, votos, gastos e localização ao vivo
-- [ ] Testar comprovante, PDF e áudio com a IA real
-- [ ] Publicar app e backend com HTTPS; configurar variáveis e limite de gasto da IA
-- [ ] Liberar o MVP por link (PWA instalável)
-
-**5. Lojas (em paralelo)**
-- [ ] Abrir contas Apple Developer e Google Play
-- [ ] Empacotar com Capacitor (sem reescrever em Swift); localização em segundo plano exige parte nativa
-- [ ] Permissões: pedir galeria, câmera, microfone e localização só na hora do uso, com o motivo de cada uma (exigência das lojas)
-- [ ] Apple: exclusão de conta no app e login equivalente ao Google (ex.: Entrar com Apple)
-- [ ] Google: conta pessoal nova exige 12 testadores por 14 dias seguidos
+**Taxa das lojas por venda:** Apple 15% no programa de pequenas empresas (10% + 5% do pagamento; até a inscrição ser aprovada são 21% + 5%). Google 15%. A venda entra como receita da ZordIA no Simples Nacional; o contador confirma a alíquota.
 
 ---
 
-## Próximo passo — Cadastro completo e fluxo de entrada
+## Planos do app (cobrança)
 
-Combinado com o Heitor em 03/12/2026. Ordem certa de quem abre o app:
+**A equipe decide até 22/12.** Abaixo está a minha proposta para começar a conversa.
 
-1. **Cadastro / login** — quem já tem conta entra direto na etapa 3
-2. **Convite?** — se a pessoa chegou por um link de convite, entra direto na viagem do grupo (pula a etapa 3)
-3. **Criar a primeira viagem** (assistente em telas, já pronto) — com o botão "Pular, quero ver o app"
-4. **App** — home da viagem; quem pulou cai na home sem viagem, com um cartão grande "Criar minha viagem"
+Regra das lojas: tudo que libera recurso dentro do app tem que ser comprado pelo sistema da Apple e do Google. O nosso servidor confere a compra antes de liberar. Pix e cartão por fora ficam para depois, porque a economia é pequena e a Apple exige relatório mensal.
 
-Cadastro mais completo:
-- [x] Campos: nome completo, e-mail, data de nascimento, CPF, senha (ou Google)
-- [x] CPF: validar dígitos verificadores, único por conta, mostrar mascarado (***.456.789-**), nunca aparecer para outros membros do grupo
-- [x] Data de nascimento: idade mínima (18 anos, ou definir regra para menores)
-- [ ] Nome de usuário: checar disponibilidade enquanto digita; é o que aparece no grupo e nos convites
-- [x] Banco: CPF e nascimento em `profiles_private`, só o próprio usuário lê
-- [x] Banco: `021_nome_de_usuario.sql` aplicada em 07/12/2026 (`username` único e função `username_available`)
-- [ ] Incluir `username` no Prisma
-- [x] Quem entra com Google completa os campos que faltam numa tela depois do login
-- [x] Tela "Meu perfil" para editar (CPF e data de nascimento só leitura depois de salvos, ou com confirmação)
-- [x] LGPD: dizer na tela para que o CPF é usado, link para a política de privacidade, opção de apagar a conta
-- [ ] Mesmo padrão visual do assistente de viagem (uma pergunta por tela, claro e escuro)
+| Plano | Preço | O que libera |
+|---|---|---|
+| **Grátis** | R$ 0 | 1 viagem, até 4 pessoas, roteiro com IA 1 vez, votos, gastos, convite e mapa. Chat da IA com limite (ex.: 10 mensagens por viagem) |
+| **Passe da Viagem** | R$ 29,90 por viagem | Uma pessoa paga e libera o grupo todo até 30 dias depois da volta: até 20 pessoas, IA sem limite prático, refazer o roteiro, foto e PDF no chat, localização ao vivo, busca de passagens |
+| **Anual** (P1, pode vir depois) | R$ 99,90 por ano | Passe em todas as viagens de quem paga |
 
-## Home de quem entra no app
+- Cada passe rende **R$ 25,41** depois de 15% das lojas, antes dos impostos.
+- **16 passes por mês** pagam os custos fixos de US$ 70.
+- Referência: o Wanderlog cobra R$ 57,90 por mês ou de R$ 119,90 a R$ 399,90 por ano na App Store brasileira.
+- Segunda renda sem taxa das lojas: comissão de hospedagem e passeios. Os botões de Booking e GetYourGuide já existem no app e faltam só os códigos de parceiro.
 
-Layout aprovado pelo Heitor e feito em 07/12/2026: `components/Home` (com viagem) e `components/BoasVindas` (sem viagem). O roteiro completo tem tela própria.
-A viagem demo do Rio (data.ts, public/imgs, Hero, DayBlock, Galeria, Checklist, Ao Vivo) foi apagada em 03/12/2026.
-
-- [x] Decidir com o Heitor o conteúdo da home (antes e depois de ter viagem)
-- [x] Desenhar no padrão das referências em `referencias-ui/` (01 a 13): título em duas cores, cartões suaves, emojis, fotos reais dos lugares, botão fixo embaixo, claro e escuro
-- [x] Usar foto real do destino (`cityPhoto` em app/src/lib/places.ts) e as fotos dos lugares do roteiro
-- [x] Blocos: capa do destino, contagem de dias, próximo passeio, votos pendentes, saldo, convite
-- [ ] Rever as telas que eram só da demo e não voltaram: lista "antes de ir", memórias, modo ao vivo
-
-## Por último — Painel de status para os desenvolvedores
-
-Pedido do Heitor em 07/12/2026, para fazer no final do MVP:
-- [ ] Página visual no lugar do texto de `/health`, mostrando em tempo real se cada API e cada funcionalidade do app está funcionando (banco, login, fotos, IA, passagens, mapa, localização)
-- [ ] Só desenvolvedores podem ver: checagem no backend, não só no app
-
-## Backlog (futuro)
-
-- [ ] Notificações push (Firebase FCM) — nova foto, nova localização
-- [ ] Alertas de preço de passagens (cron job diário)
-- [ ] Exportar álbum de fotos como ZIP
-- [ ] Múltiplas trips por usuário (lista de trips na home)
-- [ ] Modo offline robusto (sync quando voltar online)
+Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o preço** e **o que fica grátis**.
 
 ---
 
-## Pendências de Decisão
+## Fase 0 — Contas e decisões (até 22/12)
 
-- [ ] **Nome do app** — "Viagem dos Amigos" é provisório/demo. Definir nome definitivo do produto antes de qualquer deploy público ou configuração de domínio
-- [ ] **Globo 3D interativo com destino** — quando o usuário criar uma trip e informar o destino, marcar o pin correspondente no globo 3D da home. Requer: geocodificação do nome da cidade para lat/lng (ex: Nominatim/Google Geocoding), e adaptar o `GlobeHero` para receber pins dinâmicos além dos hardcoded (Cuiabá/Rio). Pensar no design visual do pin de destino
+- [ ] P0 · 15/12 · Heitor · Pedir o número D-U-N-S da ZordIA — grátis, pela página da Apple. Antes, ver se a empresa já tem. Razão social e endereço iguais aos do CNPJ. A Apple fala em até 5 dias úteis e o Google em até 30.
+- [ ] P0 · 18/12 · Equipe · Decidir o nome novo e conferir se está livre — App Store, Google Play, INPI e registro.br. Já existe um "TripFlow - AI Travel Planner" na App Store e tripflow.com.br tem dono. Depois, pedir a marca no INPI pela ZordIA.
+- [ ] P0 · 18/12 · Heitor · Ter site e e-mail da ZordIA em domínio próprio — a Apple recusa rede social ou página quase vazia; o Google não aceita Gmail.
+- [ ] P0 · 18/12 · Equipe · Mandar o logo ou a ideia do ícone — para o ícone e a tela de abertura do app.
+- [ ] P0 · 19/12 · Heitor · Comprar o domínio do app — depois do nome. É ele que faz o link de convite abrir dentro do app.
+- [ ] P0 · 22/12 · Equipe · Decidir os planos e preços — ver a seção "Planos do app".
+- [ ] P0 · 22/12 · Heitor · Abrir a conta Apple Developer da empresa — assim que o D-U-N-S chegar. Quem abre precisa poder assinar pela empresa.
+- [ ] P0 · 22/12 · Heitor · Abrir a conta do Google Play da empresa — assim que o D-U-N-S chegar. Pede site, telefone e e-mail da empresa.
+- [ ] P1 · 16/12 · Heitor · Deixar o repositório do GitHub privado — hoje qualquer pessoa vê o código.
+- [ ] P1 · 17/12 · Heitor · Falar com o contador da ZordIA — se a atividade da empresa cobre venda de app e como declarar o dinheiro da Apple e do Google.
+- [ ] P1 · 18/12 · Equipe · Combinar por escrito a divisão com o Kimura — o app fica em nome da ZordIA.
+- [ ] P1 · 18/12 · Heitor · Juntar 15 a 20 pessoas com Android para testar — são os testadores do plano B. O mínimo é 12.
+- [x] P0 · 14/12 · Claude · Corrigir as bibliotecas com falhas conhecidas — feito em 14/12. Sobram 4 na ferramenta do banco (Prisma), sem contato com dados de usuários.
+- [x] P0 · 14/12 · Claude · Tirar a obrigação do CPF — feito em 14/12 (migração 024).
+
+## Fase 1 — Preparar o Mac (até 17/12)
+
+- [x] P0 · 16/12 · Heitor · Instalar o Xcode — feito: Xcode 27.3 conferido em 16/12.
+- [ ] P0 · 17/12 · Heitor · Abrir o Xcode uma vez e entrar com o Apple ID — aceitar a licença, instalar o iOS e o simulador quando ele oferecer, e entrar em *Xcode > Settings > Accounts*. A senha é você quem digita.
+- [ ] P0 · 17/12 · Heitor · Baixar e instalar o Android Studio — ele já traz o Java que falta no Mac. Abrir uma vez e deixar baixar o SDK do Android.
+- [ ] P0 · 17/12 · Claude · Conferir as versões e preparar o Node — o Capacitor mais novo pede Node mais novo que o 22 do Mac. Confirmo a versão e peço seu ok antes de instalar.
+
+## Fase 2 — App rodando no simulador e no celular (17 a 22/12)
+
+- [ ] P0 · 18/12 · Claude · Instalar o Capacitor e criar os projetos Android e iOS — peço ok para as dependências antes. Identificador provisório até o nome sair.
+- [ ] P0 · 19/12 · Heitor e Claude · Rodar no simulador do iPhone pelo Xcode e no emulador Android — primeira vez juntos, passo a passo.
+- [ ] P0 · 20/12 · Claude · Corrigir os links de convite e de e-mail — no app instalado eles sairiam com um endereço interno que não abre para ninguém.
+- [ ] P0 · 20/12 · Claude · Liberar o app instalado na API (CORS) — hoje a API só aceita o endereço do site.
+- [ ] P0 · 21/12 · Claude · Refazer o login do Google para o app instalado — o Google bloqueia login dentro da janela embutida.
+- [ ] P0 · 21/12 · Claude · Criar a página web para pedir exclusão da conta — o Google exige um link fora do app.
+- [ ] P0 · 22/12 · Claude · Criar denunciar e bloquear — as duas lojas exigem para fotos de usuários, e o Google também para respostas da IA.
+- [ ] P0 · 22/12 · Claude · Pedir permissão antes de usar a IA — a Apple exige autorização clara antes de mandar dados para a IA de outra empresa.
+- [ ] P0 · 22/12 · Claude · Ícone e tela de abertura — com o logo que a equipe mandar.
+- [ ] P1 · 22/12 · Heitor e Claude · Instalar no seu iPhone pelo cabo — grátis, antes da conta paga.
+- [ ] P1 · 22/12 · Claude · Trocar o recurso de voz — o reconhecimento do navegador não é garantido no app instalado.
+- [ ] P1 · 22/12 · Claude · Revisar as telas no celular — teclado cobrindo campo, área do entalhe, textos longos, telas vazias e de erro. Usa as partes úteis das skills do Expo, como combinado em 11/12.
+
+## Fase 3 — Primeira versão de teste (23 a 28/12)
+
+- [ ] P0 · 28/12 · Heitor e Claude · Enviar a versão Android para teste fechado — pode ir sem cobrança.
+- [ ] P0 · 28/12 · Heitor e Claude · Enviar a versão iOS para o TestFlight — pelo Xcode: *Archive > Distribute*.
+- [ ] P0 · 28/12 · Heitor · Se a conta da empresa não saiu, acionar o plano B — conta pessoal no Google, que exige 12 testadores por 14 dias seguidos começando até 04/01.
+
+## Fase 4 — Cobrança, servidor e segurança (26/12 a 08/01)
+
+**Cobrança**
+- [ ] P0 · 29/12 · Heitor · Preencher banco, impostos e contrato de venda nas duas lojas — sem isso a compra não funciona nem no teste.
+- [ ] P0 · 02/01 · Heitor e Claude · Criar os produtos de venda nas lojas e no RevenueCat — com os preços que a equipe decidir.
+- [ ] P0 · 06/01 · Claude · Construir a compra no app — tela de planos, compra, restaurar compra, e o servidor confere antes de liberar.
+- [ ] P1 · 04/01 · Heitor · Entrar no programa de pequenas empresas da Apple — a comissão cai para 10% (+5% do pagamento).
+- [ ] P2 · 08/01 · Heitor · Pedir os códigos de parceiro do Booking e do GetYourGuide — não trava o lançamento.
+
+**Servidor**
+- [ ] P0 · 30/12 · Heitor · Confirmar se a conta da empresa precisa dos 14 dias de teste — o painel do Google mostra. Se precisar, 12 pessoas entram até 04/01.
+- [ ] P0 · 29/12 · Heitor · Passar a Vercel para o plano Pro — o grátis não permite uso comercial.
+- [ ] P0 · 29/12 · Heitor · Passar o Supabase para o plano Pro — backup diário e mais limites.
+- [ ] P0 · 04/01 · Heitor e Claude · Contratar mapas, rotas e busca de endereços — eu comparo os preços antes.
+- [ ] P1 · 30/12 · Heitor e Claude · Aumentar a busca de lugares e guardar resultados por cidade — evita pagar duas vezes pela mesma busca.
+- [ ] P1 · 30/12 · Claude · Contar o limite de uso por conta — hoje um grupo no mesmo Wi-Fi divide o limite.
+- [ ] P1 · 30/12 · Heitor e Claude · Ligar avisos de erro e teto de gasto — Sentry e teto na OpenAI, Vercel e Supabase.
+- [ ] P1 · 30/12 · Heitor e Claude · Enviar os e-mails do app pelo domínio novo — e testar a chegada no Gmail e no Outlook.
+
+**App e LGPD**
+- [ ] P0 · 04/01 · Claude · Adicionar Entrar com Apple — regra da Apple para apps que têm login do Google.
+- [ ] P0 · 06/01 · Heitor e Claude · Atualizar termos e política — razão social, CNPJ e endereço da ZordIA, Vercel, compra e desistência em 7 dias.
+- [ ] P0 · 06/01 · Heitor · Passar os textos por um advogado — envio de dados ao exterior, ECA Digital e SerpApi.
+- [ ] P0 · 06/01 · Heitor e Claude · Manter o app só para maiores de 18 — loja, termos e cadastro dizendo o mesmo.
+- [ ] P1 · 04/01 · Claude · Pedir cada permissão só na hora do uso — câmera, fotos, microfone e localização, com o motivo escrito.
+- [ ] P1 · 08/01 · Claude · Escrever a lista de dados e o plano de vazamento — o aviso à ANPD tem prazo de 3 dias úteis (em dobro para pequeno porte).
+
+**Segurança e testes**
+- [ ] P0 · 08/01 · Claude · Revisar a segurança de ponta a ponta — tentar ler dados de outro grupo, testar arquivos enviados, procurar chaves expostas.
+- [ ] P0 · 08/01 · Claude · Simular 100 pessoas logadas — em ambiente separado, com IA e busca simuladas.
+- [ ] P0 · 05/01 · Heitor e Claude · Instalar pelo TestFlight num iPhone real.
+- [ ] P0 · 08/01 · Heitor e Claude · Testar tudo em Android e iPhone reais — convite, login, voto, gasto, foto, localização, internet ruim, compra, reembolso e exclusão da conta.
+- [ ] P1 · 29/12 · Heitor · Ligar a verificação em duas etapas em todas as contas — GitHub, Vercel, Supabase, OpenAI, Google, Apple e domínio.
+- [ ] P1 · 08/01 · Heitor e Claude · Testar a volta de um backup.
+
+## Fase 5 — Envio para as lojas (09 a 20/01)
+
+- [ ] P0 · 09/01 · Heitor e Claude · Montar a página nas lojas — nome, descrição, ícone, telas reais, categoria, link de suporte e de privacidade.
+- [ ] P0 · 09/01 · Heitor e Claude · Responder os formulários de privacidade e idade — declarar localização, fotos, compras e IA, igual à política.
+- [ ] P0 · 10/01 · Heitor e Claude · Criar uma conta de teste para os revisores — com viagem pronta e passe liberado.
+- [ ] P0 · 11/01 · Heitor · Enviar para a Apple, com a compra junto — escolher publicação manual.
+- [ ] P0 · 13/01 · Heitor · Enviar a versão final ao Google.
+- [ ] P0 · 20/01 · Heitor e Claude · Corrigir o que as lojas pedirem — 5 dias de folga até o lançamento.
+
+## Fase 6 — Lançamento (21 a 25/01)
+
+- [ ] P1 · 22/01 · Heitor e Claude · Ensaiar — instalar pela loja, comprar um passe real e conferir a venda.
+- [ ] P1 · 22/01 · Heitor · Deixar o atendimento pronto — e-mail respondido todo dia e respostas prontas para login, compra e reembolso.
+- [ ] P0 · 25/01 · Heitor · Publicar nas duas lojas — de manhã, com os avisos de erro abertos.
+- [ ] P1 · 25/01 · Claude · Acompanhar erros, vendas e gastos na primeira semana.
+
+---
+
+## Fora do plano (anotado, não fazer agora)
+
+Só entra no plano se o Heitor mandar.
+
+- Painel de status para os desenvolvedores (pedido em 07/12, para o final)
+- Nome de usuário: checar disponibilidade enquanto digita; incluir `username` no Prisma
+- Checklist de lugares no Supabase; trigger que apaga a localização após 5 min parado
+- Remover foto de perfil
+- Rever telas da demo que não voltaram: lista "antes de ir", memórias, modo ao vivo
+- Aceitar sugestão da IA e mandar para o checklist
+- Upstash Redis para cache
+- Notificações push, alertas de preço de passagem, álbum em ZIP, modo offline completo
+
+## Já feito antes deste plano
+
+Login (Google e e-mail), cadastro completo, convites por link, viagens no Supabase, roteiro com IA, votação, gastos com acerto calculado no servidor, fotos do grupo, localização ao vivo criptografada com consentimento, mapa com rotas, chat da IA com foto, PDF e Word, busca de passagens, termos e política com aceite, baixar meus dados e excluir conta, home nova, app e API publicados na Vercel com HTTPS. Migrações aplicadas até a 024 (a 022 é do Kimura; a próxima livre é a 025).
