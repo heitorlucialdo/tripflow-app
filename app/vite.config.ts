@@ -2,10 +2,13 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+// No app instalado (Capacitor) os arquivos já vêm dentro do pacote; um service worker
+// só serviria para segurar versões antigas depois de cada atualização da loja.
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     VitePWA({
+      disable: mode === 'native',
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png', 'imgs/**/*'],
       manifest: {
@@ -66,4 +69,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+}))
