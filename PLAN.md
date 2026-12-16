@@ -119,7 +119,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 
 ## Fase 2 — App rodando no simulador e no celular (17 a 22/12)
 
-- [ ] P0 · 18/12 · Claude · Instalar o Capacitor e criar os projetos Android e iOS — peço ok para as dependências antes. Identificador provisório até o nome sair.
+- [x] P0 · 18/12 · Claude · Instalar o Capacitor e criar os projetos Android e iOS — feito em 16/12: Capacitor 9.2.0 instalado, `app/ios` e `app/android` criados com o identificador provisório `br.com.zordia.tripflow`, iOS compilando para o simulador. Comandos novos em `app/`: `npm run cap:sync`, `npm run ios` e `npm run android`. Chave de assinatura do Android bloqueada no `.gitignore`. Pendente: compilar o Android quando o Android Studio estiver instalado e desligar o service worker do PWA dentro do app instalado (fica para a tarefa do simulador).
 - [ ] P0 · 19/12 · Heitor e Claude · Rodar no simulador do iPhone pelo Xcode e no emulador Android — primeira vez juntos, passo a passo.
 - [ ] P0 · 20/12 · Claude · Corrigir os links de convite e de e-mail — no app instalado eles sairiam com um endereço interno que não abre para ninguém.
 - [ ] P0 · 20/12 · Claude · Liberar o app instalado na API (CORS) — hoje a API só aceita o endereço do site.
