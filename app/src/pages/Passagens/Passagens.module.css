@@ -1,5 +1,6 @@
+/* O .tab-page em volta já reserva o espaço do menu, do relógio e da barra de baixo */
 .page {
-  padding: 4.5rem 1rem 6rem;
+  padding: 1rem 1rem 0;
   max-width: 600px;
   margin: 0 auto;
 }

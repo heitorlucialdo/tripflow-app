@@ -1655,6 +1655,8 @@ body {
   color: #fff;
   border-color: var(--blue);
 }
+/* No escuro o azul vira o céu claro e o texto branco some (contraste ~1,6:1) */
+[data-theme="dark"] .gasto-check-label.checked { color: var(--night); }
 
 .gasto-btn-add {
   background: var(--blue);
@@ -2587,6 +2589,13 @@ body:has(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"])
   border: 1px solid var(--line);
   border-radius: 18px;
 }
+/* Sem isto os campos encostam na borda do cartão */
+.gasto-form { padding: 1.1rem; }
+/* Duas colunas quando cabem; senão um campo por linha. A data por extenso do iPhone
+   ("17 de dez. de 2026") pede mais largura que meia tela e quebraria em duas linhas */
+.gasto-row { flex-wrap: wrap; }
+.gasto-row > .gasto-label { flex: 1 1 9rem; min-width: 0; }
+.gasto-row > .gasto-label-date { flex-basis: 11.5rem; }
 .gasto-cat {
   width: 42px;
   height: 42px;
@@ -3111,6 +3120,9 @@ textarea::-webkit-scrollbar-track { margin: 12px 0; }
   /* Brilho branco: a lua escura some em cima do globo da home; no fundo claro o brilho não aparece */
   filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px rgba(255, 255, 255, 0.9));
 }
+
+/* No iPhone o campo de data e hora tem largura mínima própria e vaza da coluna (ex.: Data em Gastos) */
+input[type="date"], input[type="time"] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }
 
 /* Abaixo de 16px o iPhone dá zoom sozinho ao tocar no campo, e a tela não volta ao normal */
 input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }

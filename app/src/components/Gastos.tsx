@@ -256,7 +256,7 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
           </label>
 
           <div className="gasto-row">
-            <label className="gasto-label" style={{ flex: 1 }}>
+            <label className="gasto-label">
               Valor (R$)
               <input className="gasto-input" inputMode="decimal" maxLength={14} aria-describedby="gasto-valor-lido"
                 placeholder="0,00" value={valor} onChange={e => setValor(e.target.value)} />
@@ -264,7 +264,7 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
                 {valorNum === undefined ? "Digite um valor como 80 ou 1.250,50." : valorNum ? brl(valorNum) : ""}
               </span>
             </label>
-            <label className="gasto-label" style={{ flex: 1 }}>
+            <label className="gasto-label">
               Categoria
               <select className="gasto-input" value={categoria} onChange={e => setCategoria(e.target.value)}>
                 {CATEGORIAS.map(c => <option key={c}>{c}</option>)}
@@ -273,13 +273,13 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
           </div>
 
           <div className="gasto-row">
-            <label className="gasto-label" style={{ flex: 1 }}>
+            <label className="gasto-label">
               Quem pagou?
               <select className="gasto-input" value={pagador} onChange={e => setPagador(e.target.value)}>
                 {choices.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
               </select>
             </label>
-            <label className="gasto-label" style={{ flex: 1 }}>
+            <label className="gasto-label gasto-label-date">
               Data
               <input className="gasto-input" type="date" value={data} onChange={e => setData(e.target.value)} />
             </label>
@@ -303,7 +303,7 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
 
           <button className="gasto-btn-add" onClick={addGasto}
             disabled={saving || !descricao.trim() || !valorNum || participantes.length === 0 || !pagador}>
-            {saving ? "Salvando..." : editing ? "Salvar mudanças" : "✓ Adicionar gasto"}
+            {saving ? "Salvando..." : editing ? "Salvar mudanças" : "Adicionar gasto"}
           </button>
           {editing && <button className="gastos-tab" style={{ minHeight: 44 }} onClick={() => openTab("lista")} disabled={saving}>Cancelar</button>}
         </div>
