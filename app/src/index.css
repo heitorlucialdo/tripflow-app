@@ -755,13 +755,14 @@ body {
 
 .lightbox-close {
   position: fixed;
-  top: 1.2rem;
-  right: 1.2rem;
+  /* Abaixo do relógio: no iPhone a área do relógio não recebe toque, e a foto ficaria sem como fechar */
+  top: calc(1.2rem + env(safe-area-inset-top));
+  right: calc(1.2rem + env(safe-area-inset-right));
   background: rgba(255,255,255,.1);
   border: none;
   color: #fff;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   font-size: 1.1rem;
   cursor: pointer;

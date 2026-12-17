@@ -115,7 +115,7 @@ export function Home({ trip, onInvite, onRoteiro, onVotar, onGastos, onMontarRot
           <span className={styles.badge}>{countdown(trip, today)}</span>
           <h1>{trip.destination}</h1>
           {route && <p className={styles.route}>{trip.origin} → {trip.destination}</p>}
-          <p>{trip.name} · {shortDate(trip.start_date)} a {shortDate(trip.end_date)}</p>
+          <p>{trip.name}{"\u00a0· "}<span className={styles.dates}>{shortDate(trip.start_date)} a {shortDate(trip.end_date)}</span></p>
         </div>
       </header>
 
