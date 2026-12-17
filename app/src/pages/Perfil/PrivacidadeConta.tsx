@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import { LEGAL_VERSION } from "../../lib/legal";
 import { deleteAccount, exportMyData } from "../../lib/account";
+import { setAiConsent } from "../../lib/ai-consent";
 import { supabase } from "../../lib/supabase";
 import styles from "./Perfil.module.css";
 
-type ConsentKind = "marketing" | "location";
+type ConsentKind = "marketing" | "location" | "ai";
 
 const CONSENT_RPC: Record<ConsentKind, string> = {
   marketing: "set_marketing_consent",
   location:  "set_location_consent",
+  ai:        "set_ai_consent",
 };
 
 // Retirar a autorização precisa ser tão fácil quanto dar: um toque, sem botão de salvar.
@@ -23,13 +25,13 @@ export function PrivacidadeConta({ userId, onDeleted }: { userId: string; onDele
   const [message, setMessage]     = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.from("consents").select("kind, granted").eq("user_id", userId).in("kind", ["marketing", "location"])
+    supabase.from("consents").select("kind, granted").eq("user_id", userId).in("kind", ["marketing", "location", "ai"])
       .order("created_at", { ascending: false })
       .then(({ data, error: err }) => {
         if (err) { setError(true); return; }
         // Vale a decisão mais recente de cada tipo, que é a primeira da lista
         const latest = (kind: ConsentKind) => data.find(c => c.kind === kind)?.granted === true;
-        setConsents({ marketing: latest("marketing"), location: latest("location") });
+        setConsents({ marketing: latest("marketing"), location: latest("location"), ai: latest("ai") });
       });
   }, [userId]);
 
@@ -37,6 +39,11 @@ export function PrivacidadeConta({ userId, onDeleted }: { userId: string; onDele
     const apply = (value: boolean) => setConsents(prev => prev && { ...prev, [kind]: value });
     setError(false);
     apply(granted);
+    // A IA passa pelo guardião, para a pergunta não voltar a aparecer nem ficar valendo o valor antigo
+    if (kind === "ai") {
+      try { await setAiConsent(granted); } catch { apply(!granted); setError(true); }
+      return;
+    }
     const { error: err } = await supabase.rpc(CONSENT_RPC[kind], { p_version: LEGAL_VERSION, p_granted: granted });
     if (err) { apply(!granted); setError(true); }
   }
@@ -70,6 +77,10 @@ export function PrivacidadeConta({ userId, onDeleted }: { userId: string; onDele
       <label className={styles.consent}>
         <input type="checkbox" checked={consents?.location ?? false} disabled={!consents} onChange={e => change("location", e.target.checked)} />
         <span>Poder compartilhar minha localização com o grupo</span>
+      </label>
+      <label className={styles.consent}>
+        <input type="checkbox" checked={consents?.ai ?? false} disabled={!consents} onChange={e => change("ai", e.target.checked)} />
+        <span>Usar a IA (Renata, roteiro automático e leitura de notas), que envia dados para a OpenAI</span>
       </label>
       {error && <p className={styles.error} role="alert">Não foi possível atualizar. Tente de novo.</p>}
       <p className={styles.legalLinks}>

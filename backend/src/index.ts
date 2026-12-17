@@ -11,6 +11,7 @@ import { tripsRouter } from "./routes/trips.js";
 import { placesRouter } from "./routes/places.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { requireAuth } from "./middleware/auth.js";
+import { requireAiConsent } from "./middleware/ai-consent.js";
 import { flightsConfigured } from "./services/serpapi-flights.js";
 import { aiConfigured } from "./lib/ai.js";
 
@@ -56,6 +57,11 @@ app.use(limiter);
 app.get("/health", (_req, res) => {
   res.json({ ok: true, flights: flightsConfigured, ai: aiConfigured });
 });
+
+// Só as rotas que mandam dados para a OpenAI. Aplicar o roteiro já aprovado (/ai/itinerary/apply)
+// não chama a IA e continua livre.
+const AI_ROUTES = ["/ai/chat", "/ai/suggest", "/ai/parse-expense", "/ai/itinerary/generate", "/ai/itinerary/edit"];
+app.use(AI_ROUTES, requireAuth, requireAiConsent);
 
 app.use("/flights", flightsRouter);
 app.use("/places", placesRouter);

@@ -1,3 +1,4 @@
+import { ensureAiConsent } from "./ai-consent";
 import { supabase } from "./supabase";
 import { notifyTableWrite } from "./table-writes";
 
@@ -106,6 +107,7 @@ export interface ChatEvent {
 // O backend responde em SSE: cada evento "data: {...}" traz o uso de uma
 // ferramenta ou o texto final.
 export async function sendChat(tripId: string, messages: ChatMessage[], onEvent: (e: ChatEvent) => void): Promise<void> {
+  await ensureAiConsent();
   const headers = await authHeaders();
   let res: Response;
   try {
@@ -164,6 +166,7 @@ export async function suggestItinerary(
   tripId: string,
   opts: { interests: string[]; pace: "leve" | "moderado" | "intenso"; notes?: string },
 ): Promise<SuggestedDay[]> {
+  await ensureAiConsent();
   const data = await request<{ data: { days: SuggestedDay[] } }>(
     "/ai/suggest",
     { method: "POST", body: JSON.stringify({ trip_id: tripId, ...opts }) },
@@ -182,6 +185,7 @@ export interface ExpenseDraft {
 }
 
 export async function parseExpense(tripId: string, input: { text?: string; image?: string }): Promise<ExpenseDraft> {
+  await ensureAiConsent();
   const headers = await authHeaders();
   let res: Response;
   try {
@@ -281,6 +285,7 @@ export async function generateItinerary(
   tripId: string,
   opts: { tier: "economico" | "medio" | "premium" | "personalizado"; notes?: string; candidates: PlaceCandidate[]; document?: TripDocument },
 ): Promise<number> {
+  await ensureAiConsent();
   const data = await request<{ data: { count: number } }>(
     "/ai/itinerary/generate",
     { method: "POST", body: JSON.stringify({ trip_id: tripId, ...opts }) },
@@ -293,6 +298,7 @@ export async function editItinerary(
   tripId: string,
   input: { text?: string; image?: string; candidates: PlaceCandidate[] },
 ): Promise<{ reply: string; ops: ItineraryOp[] }> {
+  await ensureAiConsent();
   const data = await request<{ data: { reply: string; ops: ItineraryOp[] } }>(
     "/ai/itinerary/edit",
     { method: "POST", body: JSON.stringify({ trip_id: tripId, ...input }) },

@@ -126,7 +126,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 - [ ] P0 · 21/12 · Claude · Refazer o login do Google para o app instalado — o Google bloqueia login dentro da janela embutida. Código pronto em 17/12: no app o login abre no navegador do sistema e volta por `br.com.zordia.tripflow://login` com PKCE (`app/src/lib/native-auth.ts`); no site nada muda. Testado no simulador: a tela do Google abre e, ao cancelar, o app volta para o login. Falta: o Heitor cadastrar `br.com.zordia.tripflow://login` em Supabase > Authentication > URL Configuration > Redirect URLs e fazer um login de verdade no simulador.
 - [x] P0 · 21/12 · Claude · Criar a página web para pedir exclusão da conta — feito em 17/12: página pública em `/excluir-conta` (sem login), com os passos no app e no site, o pedido por e-mail e o que é apagado e o que fica, conferido com a migração 019. Pendente: o advogado revisar o prazo de 15 dias e o "prazo que a lei exigir" dos aceites (tarefa da Fase 4); usar o endereço no Google Play Console na Fase 3.
 - [x] P0 · 22/12 · Claude · Criar denunciar e bloquear — feito em 17/12: migração 025 aplicada (tabelas `reports` e `user_blocks` com RLS, 20 casos testados). Denunciar na foto aberta, em cada membro do grupo e em cada resposta e sugestão de roteiro da IA; bloquear e desbloquear no grupo; lista de bloqueados em Perfil > Conta; fotos de quem você bloqueou somem para você. Pendente: o Heitor testar no app logado; alguém olhar a tabela `reports` no painel do Supabase uma vez por dia (a tela promete análise em até 24 horas); textos dos termos e da política entram na tarefa de 06/01.
-- [ ] P0 · 22/12 · Claude · Pedir permissão antes de usar a IA — a Apple exige autorização clara antes de mandar dados para a IA de outra empresa.
+- [x] P0 · 22/12 · Claude · Pedir permissão antes de usar a IA — feito em 17/12: migração 026 aplicada (aceite do tipo `ai`). A pergunta aparece no primeiro uso da IA e diz que vai para a OpenAI, nos EUA, e o que é enviado; liga e desliga em Perfil > Conta; o servidor barra com 403 as 5 rotas de IA sem autorização. Quem já usava vai ver a pergunta uma vez. Pendente: o Heitor testar logado; texto da política na tarefa de 06/01.
 - [ ] P0 · 22/12 · Claude · Ícone e tela de abertura — com o logo que a equipe mandar.
 - [ ] P1 · 22/12 · Heitor e Claude · Instalar no seu iPhone pelo cabo — grátis, antes da conta paga.
 - [ ] P1 · 22/12 · Claude · Trocar o recurso de voz — o reconhecimento do navegador não é garantido no app instalado.
@@ -159,7 +159,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 
 **App e LGPD**
 - [ ] P0 · 04/01 · Claude · Adicionar Entrar com Apple — regra da Apple para apps que têm login do Google.
-- [ ] P0 · 06/01 · Heitor e Claude · Atualizar termos e política — razão social, CNPJ e endereço da ZordIA, Vercel, compra e desistência em 7 dias. Incluir: tolerância zero com conteúdo ofensivo, denúncia e bloqueio nos termos (Apple 1.2); denúncias guardadas na política.
+- [ ] P0 · 06/01 · Heitor e Claude · Atualizar termos e política — razão social, CNPJ e endereço da ZordIA, Vercel, compra e desistência em 7 dias. Incluir: tolerância zero com conteúdo ofensivo, denúncia e bloqueio nos termos (Apple 1.2); denúncias guardadas na política; IA só com autorização, que pode ser retirada em Perfil > Conta.
 - [ ] P0 · 06/01 · Heitor · Passar os textos por um advogado — envio de dados ao exterior, ECA Digital e SerpApi.
 - [ ] P0 · 06/01 · Heitor e Claude · Manter o app só para maiores de 18 — loja, termos e cadastro dizendo o mesmo.
 - [ ] P1 · 04/01 · Claude · Pedir cada permissão só na hora do uso — câmera, fotos, microfone e localização, com o motivo escrito.
@@ -209,4 +209,4 @@ Só entra no plano se o Heitor mandar.
 
 ## Já feito antes deste plano
 
-Login (Google e e-mail), cadastro completo, convites por link, viagens no Supabase, roteiro com IA, votação, gastos com acerto calculado no servidor, fotos do grupo, localização ao vivo criptografada com consentimento, mapa com rotas, chat da IA com foto, PDF e Word, busca de passagens, termos e política com aceite, baixar meus dados e excluir conta, home nova, app e API publicados na Vercel com HTTPS. Migrações aplicadas até a 025 (a próxima livre é a 026).
+Login (Google e e-mail), cadastro completo, convites por link, viagens no Supabase, roteiro com IA, votação, gastos com acerto calculado no servidor, fotos do grupo, localização ao vivo criptografada com consentimento, mapa com rotas, chat da IA com foto, PDF e Word, busca de passagens, termos e política com aceite, baixar meus dados e excluir conta, home nova, app e API publicados na Vercel com HTTPS. Migrações aplicadas até a 026 (a próxima livre é a 027).

@@ -1,0 +1,98 @@
+/* Acima da barra de baixo (10000) e da foto em tela cheia (10005): a pergunta pode vir de qualquer tela */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10010;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 0.75rem calc(1rem + env(safe-area-inset-bottom));
+  background: rgba(3, 6, 16, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.box {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.25rem 1.25rem 1.5rem;
+  border-radius: 28px;
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-stretch: 118%;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.text {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.93rem;
+  line-height: 1.4;
+}
+
+.link {
+  align-self: flex-start;
+  padding: 0.4rem 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--sky);
+}
+
+.actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.actions button {
+  flex: 1;
+  min-height: 48px;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.allow {
+  border: 0;
+  background: var(--gradient);
+  color: #fff;
+  box-shadow: var(--cta-shadow);
+}
+
+.deny {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+}
+
+.actions button:disabled { opacity: 0.5; cursor: default; }
+
+.error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--danger);
+}
