@@ -3,6 +3,7 @@ import styles from "../Sheet/Sheet.module.css";
 import { Icon } from "../Icon";
 import { useAuth } from "../../hooks/useAuth";
 import { supabase } from "../../lib/supabase";
+import { siteUrl } from "../../lib/site-url";
 import type { Trip } from "../../lib/trip-context";
 
 const INVITE_DAYS = 7;
@@ -27,7 +28,7 @@ export function ConvidarAmigos({ trip, canInvite }: { trip: Pick<Trip, "id" | "n
       .single();
     setCreating(false);
     if (err || !data) { setError("Não foi possível gerar o convite."); return; }
-    setLink(`${window.location.origin}/convite/${(data as { token: string }).token}`);
+    setLink(siteUrl(`/convite/${(data as { token: string }).token}`));
   }
 
   const inviteText = link ? `Bora pra ${trip.destination}! Entra no grupo da viagem "${trip.name}" no TripFlow: ${link}` : "";

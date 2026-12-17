@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { isAuthRetryableFetchError, type User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { readPendingInvite } from "../lib/trip-context";
+import { siteUrl } from "../lib/site-url";
 
 export function useAuth() {
   const [user, setUser]       = useState<User | null>(null);
@@ -56,7 +57,7 @@ export function useAuth() {
       password,
       options: {
         data: { full_name: name },
-        emailRedirectTo: invite ? `${window.location.origin}/convite/${invite}` : window.location.origin,
+        emailRedirectTo: siteUrl(invite ? `/convite/${invite}` : ""),
       },
     });
     if (error) throw error;
