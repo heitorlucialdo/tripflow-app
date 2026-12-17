@@ -237,3 +237,20 @@
 .deleteBtn { border: none; background: #d92d3a; color: #fff; }
 .keepBtn:disabled,
 .deleteBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.reportBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+  padding: 0.2rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reportBtn:hover { color: var(--ink-2); }

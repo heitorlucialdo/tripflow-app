@@ -11,6 +11,7 @@ import { sendChat, suggestItinerary, ApiError, type ChatAttachment, type ChatMes
 import type { ItineraryItem } from "../RoteiroViagem/RoteiroViagem";
 import { Composer, type ComposerDoc } from "../Voz/Composer";
 import { Icon } from "../Icon";
+import { Denunciar } from "../Denunciar/Denunciar";
 
 type Mode = "chat" | "roteiro";
 
@@ -119,6 +120,7 @@ function toHistory(bubbles: Bubble[]): ChatMessage[] {
 
 function Chat({ trip }: { trip: Trip }) {
   const [messages, setMessages] = useState<Bubble[]>([]);
+  const [reporting, setReporting] = useState<string | null>(null);
   const [live, setLive]         = useState<string | null>(null);
   const [busy, setBusy]         = useState(false);
   const [error, setError]       = useState<string | null>(null);
@@ -200,6 +202,12 @@ function Chat({ trip }: { trip: Trip }) {
             {m.attachment?.type === "image" && <img className={styles.attachedImage} src={m.attachment.data} alt="Foto enviada" />}
             {m.attachment?.type === "document" && <span className={styles.attachedDoc}>{m.attachment.name}</span>}
             <p>{m.role === "assistant" ? plainText(m.content) : m.content}</p>
+            {m.role === "assistant" && m.content && (
+              <button type="button" className={styles.reportBtn} onClick={() => setReporting(m.content)}
+                aria-label="Denunciar esta resposta">
+                <Icon name="flag" size={14} />Denunciar
+              </button>
+            )}
             {m.deletions?.map(d => (
               <div key={d.id} className={styles.deletion}>
                 <span className={styles.deletionLabel}>{d.label}</span>
@@ -223,6 +231,9 @@ function Chat({ trip }: { trip: Trip }) {
         {busy && <div className={styles.botMsg}><p className={styles.typing}>Pensando...</p></div>}
         <div ref={endRef} />
       </div>
+      {reporting && (
+        <Denunciar target={{ kind: "ai_message", tripId: trip.id, content: reporting }} onClose={() => setReporting(null)} />
+      )}
 
       {error && <p className={sheet.error} role="alert">{error}</p>}
 
@@ -244,6 +255,7 @@ function SugerirRoteiro({ trip }: { trip: Trip }) {
   const [busy, setBusy]           = useState(false);
   const [error, setError]         = useState<string | null>(null);
   const [done, setDone]           = useState<number | null>(null);
+  const [reporting, setReporting] = useState(false);
 
   const keyOf = (day: string, i: number) => `${day}#${i}`;
   const total = selected.size;
@@ -306,6 +318,9 @@ function SugerirRoteiro({ trip }: { trip: Trip }) {
           Sugestões da IA. Confira se o lugar está aberto e os preços antes de ir.
           Desmarque o que não quiser.
         </p>
+        <button type="button" className={styles.reportBtn} onClick={() => setReporting(true)}>
+          <Icon name="flag" size={14} />Denunciar sugestão
+        </button>
         {days.map(d => (
           <div key={d.day} className={styles.dayGroup}>
             <h2 className={sheet.sectionTitle}>{formatDay(d.day, { weekday: "short", day: "2-digit", month: "2-digit" })}</h2>
@@ -330,6 +345,16 @@ function SugerirRoteiro({ trip }: { trip: Trip }) {
             {busy ? "Salvando..." : `Adicionar ${total} ao roteiro`}
           </button>
         </div>
+        {reporting && (
+          <Denunciar
+            target={{
+              kind: "ai_message",
+              tripId: trip.id,
+              content: days.map(d => `${d.day}: ${d.items.map(i => [i.start_time, i.title, i.notes].filter(Boolean).join(" ")).join(" | ")}`).join("\n"),
+            }}
+            onClose={() => setReporting(false)}
+          />
+        )}
       </div>
     );
   }

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBackLayer } from "../hooks/useBackLayer";
+import { useBlocks } from "../hooks/useBlocks";
+import { Denunciar } from "./Denunciar/Denunciar";
 import { Icon } from "./Icon";
 import { useLocalPhotos } from "../hooks/useLocalPhotos";
 import { useTripPhotos, type TripPhoto } from "../hooks/useTripPhotos";
@@ -12,7 +14,10 @@ const message = (err: unknown) => err instanceof Error && err.message !== "image
 
 export function MinhasFotos({ trip }: { trip: Trip }) {
   const { members, isAdmin } = useTrip();
-  const { photos, urls, loading, error: loadError, me, addPhoto, deletePhoto } = useTripPhotos(trip.id);
+  const { photos: allPhotos, urls, loading, error: loadError, me, addPhoto, deletePhoto } = useTripPhotos(trip.id);
+  const blocked = useBlocks();
+  // Bloquear esconde as fotos da pessoa só para quem bloqueou
+  const photos = useMemo(() => allPhotos.filter(p => !blocked.has(p.uploader_id)), [allPhotos, blocked]);
   const local = useLocalPhotos();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending]   = useState<File[]>([]);
@@ -22,6 +27,7 @@ export function MinhasFotos({ trip }: { trip: Trip }) {
   const [openId, setOpenId]     = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [reporting, setReporting] = useState<TripPhoto | null>(null);
 
   const preview = useMemo(() => pending[0] ? URL.createObjectURL(pending[0]) : null, [pending]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
@@ -182,10 +188,23 @@ export function MinhasFotos({ trip }: { trip: Trip }) {
                 {deleting ? "Excluindo..." : confirming ? "Excluir para todo o grupo?" : "Excluir foto"}
               </button>
             )}
+            {open.uploader_id !== me && (
+              <button className="photo-report-btn" onClick={() => { setReporting(open); show(null); }}>
+                <Icon name="flag" size={18} />
+                Denunciar foto
+              </button>
+            )}
           </div>
 
           {photos.length > 1 && <button className="lightbox-nav lightbox-next" onClick={() => step(1)} aria-label="Próxima foto">›</button>}
         </div>
+      )}
+
+      {reporting && (
+        <Denunciar
+          target={{ kind: "photo", tripId: trip.id, photoId: reporting.id }}
+          onClose={() => setReporting(null)}
+        />
       )}
     </section>
   );

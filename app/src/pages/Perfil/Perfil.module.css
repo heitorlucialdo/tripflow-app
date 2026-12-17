@@ -323,3 +323,6 @@
   min-height: 48px; padding: 0 1rem; border: 1px solid var(--line-strong); border-radius: 12px;
   background: var(--surface-2); color: var(--ink); font: 700 1rem var(--font-body);
 }
+
+.blockedHint { margin: 0; font-size: 0.9rem; color: var(--ink-2); }
+.blockedRow { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 46px; color: var(--ink); }

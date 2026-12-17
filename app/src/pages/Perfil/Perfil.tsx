@@ -7,6 +7,7 @@ import { normalizePixKey } from "../../lib/pix";
 import { maskCpf } from "../../lib/cpf";
 import { formatDay } from "../../lib/trip-context";
 import { PrivacidadeConta } from "./PrivacidadeConta";
+import { PessoasBloqueadas } from "./PessoasBloqueadas";
 import styles from "./Perfil.module.css";
 
 interface Props {
@@ -333,6 +334,9 @@ export function Perfil({ onClose }: Props) {
                     placeholder="Repita a senha" />
                 </div>
               </div>
+
+              <div className={styles.divider} />
+              <PessoasBloqueadas />
 
               <div className={styles.divider} />
               {user && <PrivacidadeConta userId={user.id} onDeleted={onClose} />}

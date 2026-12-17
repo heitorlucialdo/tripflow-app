@@ -979,6 +979,24 @@ body {
 .photo-delete-btn:hover { background: #B9232A; }
 .photo-delete-btn:disabled { opacity: .6; cursor: default; }
 
+.photo-report-btn {
+  margin-top: .75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255,255,255,.85);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.photo-report-btn:hover { border-color: #fff; color: #fff; }
+
 /* ── RESUMO ── */
 .resumo {
   background: var(--resumo-bg);
