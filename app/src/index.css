@@ -1971,7 +1971,8 @@ html::after {
   position: fixed;
   inset: 0 0 auto;
   height: env(safe-area-inset-top);
-  z-index: 10001;
+  /* Acima da página e abaixo das janelas (1500 em diante), que escurecem a faixa junto com o resto */
+  z-index: 1400;
   background: color-mix(in srgb, var(--night) 85%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
