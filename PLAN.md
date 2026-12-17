@@ -162,7 +162,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 - [ ] P0 · 06/01 · Heitor e Claude · Atualizar termos e política — razão social, CNPJ e endereço da ZordIA, Vercel, compra e desistência em 7 dias. Incluir: tolerância zero com conteúdo ofensivo, denúncia e bloqueio nos termos (Apple 1.2); denúncias guardadas na política; IA só com autorização, que pode ser retirada em Perfil > Conta.
 - [ ] P0 · 06/01 · Heitor · Passar os textos por um advogado — envio de dados ao exterior, ECA Digital e SerpApi.
 - [ ] P0 · 06/01 · Heitor e Claude · Manter o app só para maiores de 18 — loja, termos e cadastro dizendo o mesmo.
-- [ ] P1 · 04/01 · Claude · Pedir cada permissão só na hora do uso — câmera, fotos, microfone e localização, com o motivo escrito.
+- [ ] P1 · 04/01 · Claude · Pedir cada permissão só na hora do uso — câmera, fotos, microfone e localização, com o motivo escrito. Adiantado em 17/12 na revisão das telas: os textos de motivo no iPhone (sem eles a câmera fechava o app e a localização era negada sem perguntar) e as permissões no Android. Conferido no simulador: a localização pergunta com o motivo e o mapa acha a pessoa. Falta: tirar o segundo pedido "localhost deseja usar a sua localização" no iPhone (precisa do plugin oficial `@capacitor/geolocation`, esperando o OK do Heitor) e testar no Android.
 - [ ] P1 · 08/01 · Claude · Escrever a lista de dados e o plano de vazamento — o aviso à ANPD tem prazo de 3 dias úteis (em dobro para pequeno porte).
 
 **Segurança e testes**
