@@ -12,6 +12,7 @@ import type { ExpenseDraft, TripBalance } from "../lib/api";
 import { LancamentoRapido } from "./LancamentoRapido/LancamentoRapido";
 import { brl, moneyText, parseMoney } from "../lib/money";
 import { ConfirmarApagar } from "./ConfirmarApagar/ConfirmarApagar";
+import { Icon } from "./Icon";
 
 const CATEGORIAS = ["Comida", "Atração", "Transporte", "Hospedagem", "Compras", "Bebida", "Outros"];
 
@@ -227,7 +228,7 @@ function GastosView({ people, former, gastos, balance, balanceError, onRetryBala
                 {g.canEdit && (
                   <div className="gasto-acoes">
                   <button className="gasto-edit" onClick={() => startEdit(g)} aria-label={`Editar ${g.descricao}`}>Editar</button>
-                  <button className="gasto-del" onClick={() => setRemoving(g)} title="Remover" aria-label="Remover gasto">✕</button>
+                  <button className="gasto-del" onClick={() => setRemoving(g)} title="Remover" aria-label="Remover gasto"><Icon name="close" size={14} /></button>
                   </div>
                 )}
               </div>

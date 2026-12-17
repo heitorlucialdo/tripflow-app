@@ -111,7 +111,7 @@ function SearchBox({ value, placeholder, busy, autoFocus, onChange, onSearch }: 
     <form className={styles.search} role="search" onSubmit={e => { e.preventDefault(); onSearch(); }}>
       <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder}
         enterKeyHint="search" autoComplete="off" autoFocus={autoFocus} />
-      {value && <button type="button" className={styles.clear} onClick={() => onChange("")} aria-label="Limpar">×</button>}
+      {value && <button type="button" className={styles.clear} onClick={() => onChange("")} aria-label="Limpar"><Icon name="close" size={16} /></button>}
       <button type="submit" className={styles.searchBtn} disabled={busy || !value.trim()}>{busy ? "Buscando" : "Buscar"}</button>
     </form>
   );

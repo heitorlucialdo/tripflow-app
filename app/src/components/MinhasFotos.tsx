@@ -172,8 +172,8 @@ export function MinhasFotos({ trip }: { trip: Trip }) {
 
       {open && (
         <div className="lightbox-overlay" onClick={e => { if (e.target === e.currentTarget) show(null); }}>
-          <button className="lightbox-close" onClick={() => show(null)} aria-label="Fechar">✕</button>
-          {photos.length > 1 && <button className="lightbox-nav lightbox-prev" onClick={() => step(-1)} aria-label="Foto anterior">‹</button>}
+          <button className="lightbox-close" onClick={() => show(null)} aria-label="Fechar"><Icon name="close" size={20} /></button>
+          {photos.length > 1 && <button className="lightbox-nav lightbox-prev" onClick={() => step(-1)} aria-label="Foto anterior"><Icon name="chevron" size={22} /></button>}
 
           <div className="lightbox-content">
             <img src={urls[open.storage_path]} alt={open.caption ?? `Foto de ${author(open)}`} />
@@ -196,7 +196,7 @@ export function MinhasFotos({ trip }: { trip: Trip }) {
             )}
           </div>
 
-          {photos.length > 1 && <button className="lightbox-nav lightbox-next" onClick={() => step(1)} aria-label="Próxima foto">›</button>}
+          {photos.length > 1 && <button className="lightbox-nav lightbox-next" onClick={() => step(1)} aria-label="Próxima foto"><Icon name="chevron" size={22} /></button>}
         </div>
       )}
 

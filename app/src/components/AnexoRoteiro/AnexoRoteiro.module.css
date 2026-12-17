@@ -44,6 +44,10 @@
 .text small { font-size: 0.85rem; color: var(--ink-3); line-height: 1.35; }
 
 .remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   width: 34px;
   height: 34px;
   flex-shrink: 0;

@@ -3,6 +3,7 @@ import { searchFlights, ApiError, type FlightSearchResult } from "../../lib/api"
 import { useTrip } from "../../hooks/useTrip";
 import { brl } from "../../lib/money";
 import { DESTINOS, destinoLabel, resolverAeroporto, cidadesParecidas } from "../../lib/aeroportos";
+import { Icon } from "../../components/Icon";
 import styles from "./Passagens.module.css";
 
 function formatMinutes(total: number | null) {
@@ -99,7 +100,7 @@ export function Passagens() {
       </p>
 
       <form className={styles.form} onSubmit={handleSearch}>
-        <div className={styles.row}>
+        <div className={`${styles.row} ${styles.routeRow}`}>
           <div className={styles.field}>
             <label className={styles.label} htmlFor="voo-origem">Origem</label>
             <div className={styles.inputWrap}>
@@ -125,7 +126,7 @@ export function Passagens() {
             aria-label="Inverter origem e destino"
             onClick={() => { setOrigin(destination); setDestination(origin); }}
           >
-            ⇄
+            <Icon name="swap" size={18} />
           </button>
           <div className={styles.field}>
             <label className={styles.label} htmlFor="voo-destino">Destino</label>

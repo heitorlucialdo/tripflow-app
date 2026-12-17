@@ -147,6 +147,10 @@ span.backBtn { background: none; }
 .searchBtn:disabled { background: var(--surface-3); color: var(--ink-3); cursor: default; }
 
 .clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   flex-shrink: 0;
   width: 26px;
   height: 26px;

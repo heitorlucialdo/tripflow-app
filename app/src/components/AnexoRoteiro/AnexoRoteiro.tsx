@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { DOC_ACCEPT, DOC_MAX_BYTES, fileToDataUrl } from "../../lib/media";
 import type { TripDocument } from "../../lib/api";
+import { Icon } from "../Icon";
 import styles from "./AnexoRoteiro.module.css";
 
 interface Props {
@@ -37,7 +38,7 @@ export function AnexoRoteiro({ value, onChange, disabled }: Props) {
             <strong>{value.name}</strong>
             <small>A IA vai seguir o seu roteiro e só completar o que faltar</small>
           </span>
-          <button type="button" className={styles.remove} onClick={() => onChange(null)} disabled={disabled} aria-label="Remover arquivo">×</button>
+          <button type="button" className={styles.remove} onClick={() => onChange(null)} disabled={disabled} aria-label="Remover arquivo"><Icon name="close" size={14} /></button>
         </div>
       ) : (
         <button type="button" className={styles.pick} onClick={() => inputRef.current?.click()} disabled={disabled}>
