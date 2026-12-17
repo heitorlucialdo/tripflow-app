@@ -22,8 +22,15 @@ const PORT = process.env.PORT ?? 3001;
 app.set("trust proxy", 1);
 
 app.use(helmet());
+// O app instalado (Capacitor) não tem o endereço do site: no iPhone a origem é capacitor://localhost
+// e no Android https://localhost. A proteção de verdade continua sendo o token em cada rota.
+const allowedOrigins = [
+  process.env.FRONTEND_URL ?? "http://localhost:5173",
+  "capacitor://localhost",
+  "https://localhost",
+];
 app.use(cors({
-  origin: process.env.FRONTEND_URL ?? "http://localhost:5173",
+  origin: allowedOrigins,
   credentials: true,
 }));
 // Fotos e documentos chegam em base64; só estas rotas aceitam corpo grande (a Vercel limita a 4,5 MB),
