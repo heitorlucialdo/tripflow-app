@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { getSpeechCtor, transcriptOf, type SpeechRecognizer } from "../lib/media";
 
-// No Chrome do Android, abrir o microfone para medir volume derruba o reconhecimento de voz
-const canMeter = () => !/Android/i.test(navigator.userAgent) && Boolean(navigator.mediaDevices?.getUserMedia);
+// No Chrome do Android, abrir o microfone para medir volume derruba o reconhecimento de voz.
+// No app instalado o microfone já está com o reconhecimento do sistema; abrir outro pediria permissão de novo
+const canMeter = () => !Capacitor.isNativePlatform() && !/Android/i.test(navigator.userAgent) && Boolean(navigator.mediaDevices?.getUserMedia);
 
 const ERRORS: Record<string, string> = {
-  "not-allowed": "Microfone bloqueado. Libere o acesso no navegador.",
+  "not-allowed": Capacitor.isNativePlatform()
+    ? "Microfone ou reconhecimento de voz bloqueado. Libere o TripFlow nos Ajustes do celular."
+    : "Microfone bloqueado. Libere o acesso no navegador.",
   "service-not-allowed": "Ditado desativado neste aparelho. Ative o Ditado ou a Siri nos ajustes.",
   "audio-capture": "Nenhum microfone encontrado.",
   network: "Sem conexão para transcrever. Tente de novo.",

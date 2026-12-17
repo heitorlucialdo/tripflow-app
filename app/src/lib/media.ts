@@ -1,3 +1,6 @@
+import { Capacitor } from "@capacitor/core";
+import { NativeSpeech } from "./native-speech";
+
 // A Web Speech API não está nos tipos padrão do TypeScript.
 interface SpeechResultEvent {
   results: ArrayLike<ArrayLike<{ transcript: string }>>;
@@ -15,7 +18,9 @@ export interface SpeechRecognizer {
 }
 export type SpeechCtor = new () => SpeechRecognizer;
 
+// No app instalado o WebView não garante a voz do navegador; usa o reconhecimento do sistema
 export function getSpeechCtor(): SpeechCtor | null {
+  if (Capacitor.isNativePlatform()) return NativeSpeech;
   const w = window as unknown as { SpeechRecognition?: SpeechCtor; webkitSpeechRecognition?: SpeechCtor };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
