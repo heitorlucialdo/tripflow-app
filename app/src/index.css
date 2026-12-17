@@ -2584,7 +2584,7 @@ body:has(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"])
 .gastos-resumo-num { color: var(--ink); font-weight: 700; font-size: clamp(0.95rem, 4.4vw, 1.35rem); letter-spacing: -0.03em; white-space: nowrap; }
 .gastos-resumo-label { color: var(--ink-3); }
 .gastos-resumo-div { background: var(--line); }
-.gasto-item, .gasto-form, .divisao-item, .divisao-pessoa-row {
+.gasto-item, .gasto-form, .divisao-item {
   background: var(--surface-1);
   border: 1px solid var(--line);
   border-radius: 18px;

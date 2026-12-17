@@ -33,7 +33,7 @@ export function AnexoRoteiro({ value, onChange, disabled }: Props) {
     <div className={styles.wrap}>
       {value ? (
         <div className={styles.file}>
-          <span className={styles.tile} aria-hidden>{/\.pdf$/i.test(value.name) ? "📕" : "📘"}</span>
+          <span className={styles.tile}><Icon name="doc" size={24} /></span>
           <span className={styles.text}>
             <strong>{value.name}</strong>
             <small>A IA vai seguir o seu roteiro e só completar o que faltar</small>
@@ -42,7 +42,7 @@ export function AnexoRoteiro({ value, onChange, disabled }: Props) {
         </div>
       ) : (
         <button type="button" className={styles.pick} onClick={() => inputRef.current?.click()} disabled={disabled}>
-          <span className={styles.tile} aria-hidden>📄</span>
+          <span className={styles.tile}><Icon name="doc" size={24} /></span>
           <span className={styles.text}>
             <strong>Já tenho meu roteiro</strong>
             <small>Envie em PDF ou Word e a IA monta os dias a partir dele</small>
