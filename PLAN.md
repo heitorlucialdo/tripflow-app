@@ -195,6 +195,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 
 Só entra no plano se o Heitor mandar.
 
+- Globo da viagem de volta (pedido em 17/12): usar o mesmo globo da tela sem viagem (`GlobeRotas`) mostrando a rota da partida até o destino. Ele saiu da tela da viagem com a home nova de 07/12. Heitor escolheu em 17/12: topo da home da viagem. Feito em 17/12 (viagem sem coordenadas continua com a foto). Falta conferir logado.
 - Aviso por e-mail para a equipe a cada denúncia nova (anotado em 17/12). Hoje a tabela `reports` é olhada à mão no painel do Supabase.
 
 - Painel de status para os desenvolvedores (pedido em 07/12, para o final)

@@ -9,6 +9,9 @@
 
 .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
+/* Globo no lugar da foto: mesmo fundo do globo da tela sem viagem, em cada tema */
+.globeCover { background: var(--night); }
+
 /* Pé escuro para o texto branco; topo na cor do tema para o botão de tema, que não tem caixa */
 .cover::after {
   content: "";
@@ -39,6 +42,7 @@
 }
 
 .coverText p { margin: 0; font-size: 0.95rem; color: rgba(255, 255, 255, 0.92); }
+.coverText .route { margin-bottom: 0.15rem; font-weight: 700; }
 
 .badge {
   display: inline-block;

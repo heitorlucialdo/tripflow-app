@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Icon } from "../Icon";
 import { Avatar } from "../Sheet/Sheet";
 import { CATEGORY_INFO, type ItineraryItem } from "../RoteiroViagem/RoteiroViagem";
@@ -10,6 +10,9 @@ import { cityPhoto, geocode } from "../../lib/places";
 import { brl } from "../../lib/money";
 import { formatDay, memberLabel, parseDay, toDayString, tripDays, type Trip } from "../../lib/trip-context";
 import styles from "./Home.module.css";
+
+// Three.js é pesado: só baixa quando a home da viagem aparece
+const GlobeRotas = lazy(() => import("../GlobeRotas/GlobeRotas").then(m => ({ default: m.GlobeRotas })));
 
 interface VoteRow { item_id: string; user_id: string }
 
@@ -95,15 +98,23 @@ export function Home({ trip, onInvite, onRoteiro, onVotar, onGastos, onMontarRot
   const hasItinerary = itinerary.rows.length > 0;
   const over = today > trip.end_date;
   const cover = photo ?? itinerary.rows.find(i => i.image_url)?.image_url ?? null;
+  // O mesmo globo da tela sem viagem, agora com a rota da partida até o destino.
+  // Viagem antiga ainda sem coordenadas mostra a foto do destino até elas serem salvas.
+  const route = trip.origin_lat !== null && trip.origin_lng !== null && trip.destination_lat !== null && trip.destination_lng !== null
+    ? { from: { lat: trip.origin_lat, lng: trip.origin_lng }, to: { lat: trip.destination_lat, lng: trip.destination_lng } }
+    : null;
   const owing = balance < 0, owed = balance > 0;
 
   return (
     <main className={styles.home}>
-      <header className={styles.cover}>
-        {cover && <img src={cover} alt="" onError={() => setPhoto(null)} />}
+      <header className={`${styles.cover} ${route ? styles.globeCover : ""}`}>
+        {route
+          ? <Suspense fallback={null}><GlobeRotas route={route} /></Suspense>
+          : cover && <img src={cover} alt="" onError={() => setPhoto(null)} />}
         <div className={styles.coverText}>
           <span className={styles.badge}>{countdown(trip, today)}</span>
           <h1>{trip.destination}</h1>
+          {route && <p className={styles.route}>{trip.origin} → {trip.destination}</p>}
           <p>{trip.name} · {shortDate(trip.start_date)} a {shortDate(trip.end_date)}</p>
         </div>
       </header>
@@ -169,7 +180,7 @@ export function Home({ trip, onInvite, onRoteiro, onVotar, onGastos, onMontarRot
         )}
 
         <button type="button" className={styles.cta} onClick={onRoteiro}>Ver roteiro completo</button>
-        {photo && <p className={styles.credit}>Foto: Wikimedia Commons</p>}
+        {photo && !route && <p className={styles.credit}>Foto: Wikimedia Commons</p>}
       </div>
     </main>
   );

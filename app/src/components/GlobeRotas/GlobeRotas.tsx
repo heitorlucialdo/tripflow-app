@@ -5,8 +5,8 @@ import { ROTAS_BRASIL } from "../../lib/rotas-brasil";
 import styles from "./GlobeRotas.module.css";
 
 // Globo da tela inicial, no estilo do exemplo "airline routes" do globe.gl:
-// Terra de dia no tema claro e de noite no escuro, nuvens girando por cima
-// e as rotas aéreas que saem do Brasil com traços correndo pelas linhas.
+// metade dia e metade noite, nuvens girando por cima e traços correndo pelas rotas.
+// Sem viagem mostra as rotas que saem do Brasil; com viagem, só a da partida até o destino.
 
 const IMG = "https://cdn.jsdelivr.net/npm/three-globe/example/img";
 const DAY_TEX    = `${IMG}/earth-blue-marble.jpg`;
@@ -56,21 +56,44 @@ function dotTexture(): THREE.Texture {
 
 const isLight = () => document.documentElement.dataset.theme === "light";
 
+interface LatLng { lat: number; lng: number }
+
 interface Props {
   // Quanto o desenho passa para cima e para baixo do espaço do globo (px), para as rotas não serem cortadas
   bleed?: number;
+  // Com a rota da viagem, o globo mostra só ela e vira a câmera para o meio do caminho
+  route?: { from: LatLng; to: LatLng };
+}
+
+// Ponto do meio do arco, em graus: é para onde a câmera olha
+function midpoint(a: THREE.Vector3, b: THREE.Vector3): LatLng {
+  const m = a.clone().add(b);
+  // Partida e destino em lados opostos do planeta: qualquer ponto do meio serve
+  if (m.lengthSq() < 1e-6) m.set(0, 0, 1);
+  m.normalize();
+  return { lat: Math.asin(m.y) * 180 / Math.PI, lng: Math.atan2(m.z, -m.x) * 180 / Math.PI - 180 };
 }
 
 // Sol fixo em relação à câmera: a linha entre dia e noite corta o globo de cima a baixo
 const SUN_DIR = new THREE.Vector3(1, 0.15, 0.4).normalize();
 
-export function GlobeRotas({ bleed = 0 }: Props) {
+export function GlobeRotas({ bleed = 0, route }: Props) {
   const wrapperRef = useRef<HTMLDivElement>(null);
+  // Números e não o objeto: um objeto novo a cada render recriaria o globo inteiro
+  const fromLat = route?.from.lat, fromLng = route?.from.lng, toLat = route?.to.lat, toLng = route?.to.lng;
 
   useEffect(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const trip = fromLat !== undefined && fromLng !== undefined && toLat !== undefined && toLng !== undefined
+      ? { a: toVec3(fromLat, fromLng, R), b: toVec3(toLat, toLng, R), raw: [fromLat, fromLng, toLat, toLng, 1] as [number, number, number, number, 0 | 1] }
+      : null;
+    // Sem rota, olha para o Brasil um pouco ao sul do equador
+    const center = trip ? midpoint(trip.a, trip.b) : { lat: -14, lng: -52 };
+    // Viagem curta (Cuiabá → Rio) chega mais perto para o arco aparecer; longa vê o globo inteiro
+    const span = trip ? trip.a.angleTo(trip.b) : Math.PI;
+    const distance = Math.min(2.85, Math.max(1.9, 1.75 + span * 1.5));
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -86,13 +109,12 @@ export function GlobeRotas({ bleed = 0 }: Props) {
       return (2 * Math.atan(Math.tan((45 / 2) * Math.PI / 180) * (h / slot)) * 180) / Math.PI;
     };
     const camera = new THREE.PerspectiveCamera(fovFor(wrapper.clientHeight), wrapper.clientWidth / wrapper.clientHeight, 0.1, 100);
-    // Começa olhando para o Brasil, um pouco ao sul do equador
-    const tilt = (-14 * Math.PI) / 180;
-    camera.position.set(0, 2.85 * Math.sin(tilt), 2.85 * Math.cos(tilt));
+    const tilt = (center.lat * Math.PI) / 180;
+    camera.position.set(0, distance * Math.sin(tilt), distance * Math.cos(tilt));
     camera.lookAt(0, 0, 0);
 
     const group = new THREE.Group();
-    group.rotation.y = (-(-52 + 90) * Math.PI) / 180;
+    group.rotation.y = (-(center.lng + 90) * Math.PI) / 180;
     scene.add(group);
 
     // ── Terra ──
@@ -161,11 +183,11 @@ export function GlobeRotas({ bleed = 0 }: Props) {
     // ── Rotas: uma geometria só, com a posição ao longo do arco (u) e um atraso por rota ──
     const pos: number[] = [], us: number[] = [], offs: number[] = [], intl: number[] = [];
     const airports = new Map<string, THREE.Vector3>();
-    for (const [la1, ln1, la2, ln2, isIntl] of ROTAS_BRASIL) {
+    for (const [la1, ln1, la2, ln2, isIntl] of trip ? [trip.raw] : ROTAS_BRASIL) {
       const a = toVec3(la1, ln1, R), b = toVec3(la2, ln2, R);
       airports.set(`${la1},${ln1}`, a); airports.set(`${la2},${ln2}`, b);
       const pts = arcPoints(a, b);
-      const off = Math.random();
+      const off = trip ? 0 : Math.random();
       for (let i = 0; i < SEGMENTS; i++) {
         const p = pts[i], q = pts[i + 1];
         pos.push(p.x, p.y, p.z, q.x, q.y, q.z);
@@ -182,14 +204,14 @@ export function GlobeRotas({ bleed = 0 }: Props) {
     const arcsMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { time: { value: 0 }, light: { value: isLight() ? 1 : 0 } },
+      uniforms: { time: { value: 0 }, light: { value: isLight() ? 1 : 0 }, focus: { value: trip ? 1 : 0 } },
       vertexShader: `
         attribute float u; attribute float offset; attribute float intl;
         varying float vU; varying float vOff; varying float vIntl;
         void main(){ vU = u; vOff = offset; vIntl = intl; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       // Traço de 1/5 do arco correndo da origem (Brasil) para o destino, como arcDashLength 0.25 / gap 1
       fragmentShader: `
-        uniform float time; uniform float light;
+        uniform float time; uniform float light; uniform float focus;
         varying float vU; varying float vOff; varying float vIntl;
         void main(){
           float p = fract((vU - time - vOff) / 1.25);
@@ -197,7 +219,8 @@ export function GlobeRotas({ bleed = 0 }: Props) {
           vec3 from = mix(vec3(0.27, 0.78, 1.0), vec3(0.55, 0.85, 1.0), light);
           vec3 to   = mix(vec3(1.0, 0.78, 0.38), vec3(1.0, 0.82, 0.3), light);
           vec3 c = mix(from, to, vU);
-          float base = mix(0.22, 0.4, light) * (0.6 + 0.4 * vIntl);
+          // A rota da viagem é a única linha: fica bem mais forte que as rotas de fundo
+          float base = mix(mix(0.22, 0.4, light) * (0.6 + 0.4 * vIntl), 0.8, focus);
           gl_FragColor = vec4(c, min(1.0, base + dash));
         }`,
     });
@@ -209,7 +232,7 @@ export function GlobeRotas({ bleed = 0 }: Props) {
     const apGeo = new THREE.BufferGeometry();
     apGeo.setAttribute("position", new THREE.Float32BufferAttribute(apPos, 3));
     const apTex = dotTexture();
-    const apMat = new THREE.PointsMaterial({ size: 0.022, map: apTex, color: 0xffc861, transparent: true, depthWrite: false });
+    const apMat = new THREE.PointsMaterial({ size: trip ? 0.05 : 0.022, map: apTex, color: 0xffc861, transparent: true, depthWrite: false });
     group.add(new THREE.Points(apGeo, apMat));
 
     // O tema muda só as cores das rotas e dos aeroportos; o globo é sempre metade dia, metade noite
@@ -256,8 +279,9 @@ export function GlobeRotas({ bleed = 0 }: Props) {
     };
     window.addEventListener("resize", onResize);
 
-    // Gira devagar indo e voltando em torno do Brasil, para o foco não sair do país
+    // Gira devagar indo e voltando em torno do centro; com a rota, quase parado para ela não sair da tela
     const startY = group.rotation.y;
+    const sway = trip ? 0.06 : 0.3;
     let raf = 0;
     const t0 = performance.now();
     function animate() {
@@ -266,8 +290,8 @@ export function GlobeRotas({ bleed = 0 }: Props) {
       if (!reduceMotion) {
         arcsMat.uniforms.time.value = ((now - t0) % 4000) / 4000 * 1.25;
         if (spin) {
-          group.rotation.y += (startY + Math.sin((now - t0) * 0.00015) * 0.3 - group.rotation.y) * 0.02;
-          // Depois que a pessoa solta, a câmera volta devagar a olhar o Brasil
+          group.rotation.y += (startY + Math.sin((now - t0) * 0.00015) * sway - group.rotation.y) * 0.02;
+          // Depois que a pessoa solta, a câmera volta devagar para a posição inicial
           camera.position.lerp(homeCamera, 0.03);
         }
         clouds.rotation.y -= 0.0002;
@@ -298,7 +322,7 @@ export function GlobeRotas({ bleed = 0 }: Props) {
       apGeo.dispose(); apMat.dispose(); apTex.dispose();
       if (wrapper.contains(renderer.domElement)) wrapper.removeChild(renderer.domElement);
     };
-  }, []);
+  }, [bleed, fromLat, fromLng, toLat, toLng]);
 
-  return <div ref={wrapperRef} className={styles.wrapper} style={{ top: -bleed, bottom: -bleed }} role="img" aria-label="Globo com as rotas de voo que saem do Brasil" />;
+  return <div ref={wrapperRef} className={styles.wrapper} style={{ top: -bleed, bottom: -bleed }} role="img" aria-label={route ? "Globo com a rota da viagem, da partida até o destino" : "Globo com as rotas de voo que saem do Brasil"} />;
 }
