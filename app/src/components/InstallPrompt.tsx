@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { Icon } from "./Icon";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -22,7 +23,7 @@ function wasDismissed() {
 export function InstallPrompt() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [showIos, setShowIos] = useState(false);
-  const [hidden, setHidden] = useState(() => isStandalone() || wasDismissed());
+  const [hidden, setHidden] = useState(() => Capacitor.isNativePlatform() || isStandalone() || wasDismissed());
 
   useEffect(() => {
     if (hidden) return;

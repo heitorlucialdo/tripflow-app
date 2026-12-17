@@ -1,6 +1,7 @@
 # Secrets
 .env
 .env.*
+!app/.env.native
 *.local
 
 # Node
