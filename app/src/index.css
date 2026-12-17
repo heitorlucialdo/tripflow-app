@@ -3094,7 +3094,11 @@ textarea::-webkit-scrollbar-track { margin: 12px 0; }
 }
 .theme-toggle-icon { color: #FFC861; }
 .theme-toggle-icon svg { width: 26px; height: 26px; }
-[data-theme="light"] .theme-toggle-icon { color: #0B2A7A; }
+[data-theme="light"] .theme-toggle-icon {
+  color: #0B2A7A;
+  /* Brilho branco: a lua escura some em cima do globo da home; no fundo claro o brilho não aparece */
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px rgba(255, 255, 255, 0.9));
+}
 
 /* Abaixo de 16px o iPhone dá zoom sozinho ao tocar no campo, e a tela não volta ao normal */
 input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
