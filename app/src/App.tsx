@@ -107,6 +107,7 @@ export default function App() {
 
   if (location.pathname === "/termos")      return <Legal doc="termos" />;
   if (location.pathname === "/privacidade") return <Legal doc="privacidade" />;
+  if (location.pathname === "/excluir-conta") return <Legal doc="exclusao" />;
 
   if (showSplash) return <SplashScreen onFinish={handleSplashFinish} />;
 

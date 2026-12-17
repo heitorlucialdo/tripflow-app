@@ -5,7 +5,7 @@ export const LEGAL_VERSION = "2026-12-07";
 export const LEGAL_OWNER   = "ZordIA";
 export const LEGAL_CONTACT = "zord.ia20@gmail.com";
 
-export type LegalDocId = "termos" | "privacidade";
+export type LegalDocId = "termos" | "privacidade" | "exclusao";
 
 export interface LegalDoc {
   title: string;
@@ -99,6 +99,33 @@ export const LEGAL_DOCS: Record<LegalDocId, LegalDoc> = {
         "Você pode pedir para ver, corrigir, receber uma cópia ou apagar seus dados, saber com quem foram compartilhados e retirar uma autorização.",
         "No app, em Perfil, aba Conta, você baixa uma cópia dos seus dados e exclui a conta.",
         `Para o resto, escreva para ${LEGAL_CONTACT}. Você também pode reclamar à ANPD, a autoridade brasileira de proteção de dados.`,
+      ] },
+    ],
+  },
+  // O Google Play exige este endereço aberto, fora do app, com os passos e o que fica guardado.
+  exclusao: {
+    title: "Excluir sua conta",
+    intro: `Como excluir sua conta do TripFlow, app da ${LEGAL_OWNER}, e o que acontece com os seus dados.`,
+    sections: [
+      { title: "1. Pelo app ou pelo site", items: [
+        "Abra o TripFlow no celular, ou entre no site pelo navegador com a mesma conta. Não precisa instalar o app.",
+        "Abra o menu, toque em Meu Perfil e depois na aba Conta.",
+        "Se quiser guardar uma cópia, toque em Baixar meus dados antes.",
+        "Toque em Excluir minha conta, digite EXCLUIR e confirme. A exclusão acontece na hora e não dá para desfazer.",
+      ] },
+      { title: "2. Sem acesso à conta", items: [
+        `Escreva para ${LEGAL_CONTACT} a partir do e-mail da conta, com o assunto "Excluir conta". Respondemos em até 15 dias.`,
+      ] },
+      { title: "3. O que apagamos", items: [
+        "Login, e-mail, CPF, data de nascimento, celular, e-mail de emergência, apelido, chave Pix e foto de perfil.",
+        "Fotos que você enviou, sua localização, seus votos, curtidas, itens de checklist e convites que você criou.",
+        "Viagens em que só você participava, com tudo o que havia nelas.",
+      ] },
+      { title: "4. O que fica e por quanto tempo", items: [
+        "Seu nome nos gastos e acertos de viagens com outras pessoas, para as contas do grupo continuarem certas. Ele é apagado quando a viagem for apagada.",
+        "O roteiro, os gastos e as fotos dos outros membros continuam com o grupo.",
+        "O registro de quais termos você aceitou e quando, pelo prazo que a lei exigir.",
+        "Nome e e-mail, só se você autorizou receber novidades, até você pedir para parar.",
       ] },
     ],
   },
