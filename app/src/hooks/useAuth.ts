@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { isAuthRetryableFetchError, type User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { readPendingInvite } from "../lib/trip-context";
 import { siteUrl } from "../lib/site-url";
+import { signInWithGoogleNative } from "../lib/native-auth";
 
 export function useAuth() {
   const [user, setUser]       = useState<User | null>(null);
@@ -37,6 +39,10 @@ export function useAuth() {
   }, [loadUser]);
 
   async function signInWithGoogle() {
+    if (Capacitor.isNativePlatform()) {
+      await signInWithGoogleNative();
+      return;
+    }
     await supabase.auth.signInWithOAuth({
       provider: "google",
       // Sem isso o Google entra direto na última conta e "Trocar de conta" não troca nada

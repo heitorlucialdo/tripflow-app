@@ -123,7 +123,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 - [ ] P0 · 19/12 · Heitor e Claude · Rodar no simulador do iPhone pelo Xcode e no emulador Android — primeira vez juntos, passo a passo. iPhone feito em 17/12: abre na tela de login no iPhone 18 Pro (iOS 27.2). No iOS 27 a primeira abertura depois de instalar fica branca uns 30 s (falha conhecida do WebKit); as seguintes abrem em uns 4 s. Falta: o Heitor rodar uma vez pelo Xcode (Cmd + R) e o Android, que espera o Android Studio.
 - [x] P0 · 20/12 · Claude · Corrigir os links de convite e de e-mail — feito em 17/12: no app instalado o link de convite e o do e-mail de confirmação apontam para o site público (`app/src/lib/site-url.ts`); no site nada muda. Pendente: quando sair o domínio próprio, trocar o endereço em `site-url.ts` e fazer o link abrir direto no app (Universal Links e App Links), que precisa do domínio. A volta do login do Google fica na tarefa do login do Google.
 - [x] P0 · 20/12 · Claude · Liberar o app instalado na API (CORS) — feito em 17/12: a API aceita o site, `capacitor://localhost` (iPhone) e `https://localhost` (Android); qualquer outro endereço continua bloqueado e as rotas continuam pedindo login. Pendente: só vale na API no ar depois do push.
-- [ ] P0 · 21/12 · Claude · Refazer o login do Google para o app instalado — o Google bloqueia login dentro da janela embutida.
+- [ ] P0 · 21/12 · Claude · Refazer o login do Google para o app instalado — o Google bloqueia login dentro da janela embutida. Código pronto em 17/12: no app o login abre no navegador do sistema e volta por `br.com.zordia.tripflow://login` com PKCE (`app/src/lib/native-auth.ts`); no site nada muda. Testado no simulador: a tela do Google abre e, ao cancelar, o app volta para o login. Falta: o Heitor cadastrar `br.com.zordia.tripflow://login` em Supabase > Authentication > URL Configuration > Redirect URLs e fazer um login de verdade no simulador.
 - [ ] P0 · 21/12 · Claude · Criar a página web para pedir exclusão da conta — o Google exige um link fora do app.
 - [ ] P0 · 22/12 · Claude · Criar denunciar e bloquear — as duas lojas exigem para fotos de usuários, e o Google também para respostas da IA.
 - [ ] P0 · 22/12 · Claude · Pedir permissão antes de usar a IA — a Apple exige autorização clara antes de mandar dados para a IA de outra empresa.
@@ -196,6 +196,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 Só entra no plano se o Heitor mandar.
 
 - Painel de status para os desenvolvedores (pedido em 07/12, para o final)
+- Login do Google nativo (plano B, perguntado em 17/12): lista de contas do celular em vez da janela do navegador. Sugestão: depois do lançamento; precisa de credenciais iOS e Android no Google Cloud e da chave de assinatura do Android
 - Nome de usuário: checar disponibilidade enquanto digita; incluir `username` no Prisma
 - Checklist de lugares no Supabase; trigger que apaga a localização após 5 min parado
 - Remover foto de perfil

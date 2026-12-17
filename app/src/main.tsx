@@ -6,9 +6,11 @@ import App from './App.tsx'
 import { TripProvider } from './components/TripProvider'
 import { initTheme } from './lib/theme'
 import { initKeyboard } from './lib/keyboard'
+import { listenForNativeAuth } from './lib/native-auth'
 
 initTheme()
 initKeyboard()
+listenForNativeAuth()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

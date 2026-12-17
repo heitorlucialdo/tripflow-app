@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { createClient } from "@supabase/supabase-js";
 import { notifyTableWrite } from "./table-writes";
 
@@ -19,4 +20,9 @@ const fetchAndNotify: typeof fetch = async (input, init) => {
   return res;
 };
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: fetchAndNotify } });
+// No app instalado o login volta por br.com.zordia.tripflow://, que outro app poderia registrar também:
+// com PKCE o endereço só traz um código que não serve sem o segredo guardado neste aparelho.
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  global: { fetch: fetchAndNotify },
+  auth: { flowType: Capacitor.isNativePlatform() ? "pkce" : "implicit" },
+});
