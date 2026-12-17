@@ -8,7 +8,7 @@ Plano refeito em 16/12/2026. O plano antigo está no histórico do git; o que so
 - **P0**: trava o lançamento. Sem ela não publica.
 - **P1**: importante. Fazer antes do lançamento se der tempo.
 - **P2**: pode ficar para depois do lançamento.
-- **Quem**: Heitor, Claude, Heitor e Claude, ou Equipe (Heitor, Kimura e quem mais decidir).
+- **Quem**: Heitor, Claude, Heitor e Claude, ou Equipe (decisões de negócio do Heitor com a turma dele). Desde 17/12 o app é feito só pelo Heitor e pelo Claude.
 
 **Regras do plano** (valem para o Claude e para quem trabalhar no projeto):
 
@@ -115,7 +115,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 - [x] P0 · 16/12 · Heitor · Instalar o Xcode — feito: Xcode 27.3 conferido em 16/12.
 - [ ] P0 · 17/12 · Heitor · Abrir o Xcode uma vez e entrar com o Apple ID — aceitar a licença, instalar o iOS e o simulador quando ele oferecer, e entrar em *Xcode > Settings > Accounts*. A senha é você quem digita.
 - [ ] P0 · 17/12 · Heitor · Baixar e instalar o Android Studio — ele já traz o Java que falta no Mac. Abrir uma vez e deixar baixar o SDK do Android.
-- [x] P0 · 17/12 · Claude · Conferir as versões e preparar o Node — feito em 16/12: Node 24.24.0 instalado pelo nvm e deixado como padrão, `.nvmrc` com 24 na raiz para o Kimura usar a mesma versão, app e API compilando. Capacitor atual é o 9.2 (pede Node 24+). Xcode 27.3 e simulador iOS 27.2 conferidos. Pendente: o Kimura rodar `nvm install` na máquina dele.
+- [x] P0 · 17/12 · Claude · Conferir as versões e preparar o Node — feito em 16/12: Node 24.24.0 instalado pelo nvm e deixado como padrão, `.nvmrc` com 24 na raiz, app e API compilando. Capacitor atual é o 9.2 (pede Node 24+). Xcode 27.3 e simulador iOS 27.2 conferidos.
 
 ## Fase 2 — App rodando no simulador e no celular (17 a 22/12)
 
