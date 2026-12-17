@@ -10,6 +10,7 @@ import { useSharedLocation } from "../hooks/useSharedLocation";
 import { useDayRoute } from "../hooks/useDayRoute";
 import { formatKm, formatMin } from "../lib/rotas";
 import { locationBlockedMessage } from "../lib/location-help";
+import { getPosition, GeoError } from "../lib/geo";
 import styles from "./Mapa.module.css";
 
 interface Person {
@@ -189,10 +190,8 @@ function MapaView({ trip, pins, dayColors, people = [], myPosition = null, child
       const known = myPositionRef.current;
       if (known) { setLocError(null); fly(known.lat, known.lng); return; }
 
-      if (!("geolocation" in navigator)) { fail("Este aparelho não informa localização."); return; }
-      navigator.geolocation.getCurrentPosition(
-        p => {
-          const { latitude: lat, longitude: lng } = p.coords;
+      getPosition({ enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 }).then(
+        ({ lat, lng }) => {
           const layer = selfLayerRef.current;
           if (layer && !myPositionRef.current) {
             layer.clearLayers();
@@ -201,10 +200,12 @@ function MapaView({ trip, pins, dayColors, people = [], myPosition = null, child
           setLocError(null);
           fly(lat, lng);
         },
-        err => fail(err.code === err.PERMISSION_DENIED
-          ? locationBlockedMessage()
-          : "Não consegui obter sua localização agora."),
-        { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 },
+        err => {
+          const reason = err instanceof GeoError ? err.reason : "failed";
+          fail(reason === "denied" ? locationBlockedMessage()
+            : reason === "unavailable" ? "A localização do aparelho está desligada."
+            : "Não consegui obter sua localização agora.");
+        },
       );
     };
   }, [myPosition]);

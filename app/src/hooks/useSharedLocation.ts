@@ -5,6 +5,7 @@ import { useTripRows } from "./useTripRows";
 import { LEGAL_VERSION } from "../lib/legal";
 import { importTripKey, encryptCoord, decryptCoord } from "../lib/geo-crypto";
 import { locationBlockedMessage } from "../lib/location-help";
+import { watchPosition } from "../lib/geo";
 
 interface LocationRow {
   user_id: string;
@@ -38,7 +39,7 @@ export function useSharedLocation(tripId: string) {
   const [others, setOthers]           = useState<MemberPosition[]>([]);
   const [myPosition, setMyPosition]   = useState<{ lat: number; lng: number } | null>(null);
 
-  const watchRef     = useRef<number | null>(null);
+  const watchRef     = useRef<(() => void) | null>(null);
   const lastSentRef  = useRef(0);
   const lastPosRef   = useRef<{ lat: number; lng: number } | null>(null);
   const untilRef     = useRef<Date | null>(null);
@@ -59,7 +60,7 @@ export function useSharedLocation(tripId: string) {
   }, [tripId]);
 
   const stopWatch = useCallback(() => {
-    if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
+    watchRef.current?.();
     watchRef.current = null;
   }, []);
 
@@ -107,22 +108,20 @@ export function useSharedLocation(tripId: string) {
   }, [key, me, tripId, stopHere]);
 
   const startWatch = useCallback(() => {
-    if (!("geolocation" in navigator)) { setError("Este aparelho não informa localização."); return; }
     stopWatch();
-    watchRef.current = navigator.geolocation.watchPosition(
-      p => {
-        const pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+    watchRef.current = watchPosition(
+      { enableHighAccuracy: true, maximumAge: 15_000, timeout: 30_000 },
+      pos => {
         lastPosRef.current = pos;
         setMyPosition(pos);
         setError(null);
         if (Date.now() - lastSentRef.current >= MIN_INTERVAL_MS) upload(pos);
       },
-      err => {
-        setError(err.code === err.PERMISSION_DENIED
-          ? locationBlockedMessage()
+      reason => {
+        setError(reason === "denied" ? locationBlockedMessage()
+          : reason === "unavailable" ? "A localização do aparelho está desligada."
           : "Não consegui obter sua localização agora.");
       },
-      { enableHighAccuracy: true, maximumAge: 15_000, timeout: 30_000 },
     );
   }, [stopWatch, upload]);
 

@@ -15,6 +15,7 @@ import { formatDay, toDayString, type Trip, type TripTier } from "../../lib/trip
 import styles from "./NovaViagem.module.css";
 import { useBackLayer } from "../../hooks/useBackLayer";
 import { locationBlockedMessage } from "../../lib/location-help";
+import { getPosition, GeoError } from "../../lib/geo";
 
 type Step = "destino" | "origem" | "datas" | "hospedagem" | "grupo" | "gostos" | "ritmo" | "estilo" | "gerando" | "pronto" | "amigos";
 // Telas que contam na barra de progresso (gerando, pronto e amigos vêm depois)
@@ -227,19 +228,18 @@ export function NovaViagem({ onClose, canSkip = false, onDone }: Props) {
   // Só com o toque da pessoa. Duas casas decimais (cerca de 1 km) bastam para achar a cidade e
   // evitam mandar o endereço exato ao serviço de mapas e gravá-lo na viagem, que o grupo vê.
   function locate() {
-    if (!("geolocation" in navigator)) { setGeoError("Seu aparelho não informa a localização. Busque sua cidade."); return; }
     setLocating(true); setGeoError(null);
-    navigator.geolocation.getCurrentPosition(
+    getPosition({ enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 }).then(
       async pos => {
-        try { setOrigin(await reverseGeocode(Number(pos.coords.latitude.toFixed(2)), Number(pos.coords.longitude.toFixed(2)))); }
+        try { setOrigin(await reverseGeocode(Number(pos.lat.toFixed(2)), Number(pos.lng.toFixed(2)))); }
         catch { setGeoError("Não conseguimos identificar sua cidade. Busque abaixo."); }
         finally { setLocating(false); }
       },
       err => {
         setLocating(false);
-        setGeoError(err.code === err.PERMISSION_DENIED ? `${locationBlockedMessage()} Ou busque sua cidade abaixo.` : "Não conseguimos te localizar. Busque abaixo.");
+        const denied = err instanceof GeoError && err.reason === "denied";
+        setGeoError(denied ? `${locationBlockedMessage()} Ou busque sua cidade abaixo.` : "Não conseguimos te localizar. Busque abaixo.");
       },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 },
     );
   }
 
