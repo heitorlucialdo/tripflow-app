@@ -130,7 +130,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 - [ ] P0 · 22/12 · Claude · Ícone e tela de abertura — com o logo que a equipe mandar.
 - [ ] P1 · 22/12 · Heitor e Claude · Instalar no seu iPhone pelo cabo — grátis, antes da conta paga.
 - [ ] P1 · 22/12 · Claude · Trocar o recurso de voz — o reconhecimento do navegador não é garantido no app instalado.
-- [ ] P1 · 22/12 · Claude · Revisar as telas no celular — teclado cobrindo campo, área do entalhe, textos longos, telas vazias e de erro. Usa as partes úteis das skills do Expo, como combinado em 11/12. Em andamento desde 17/12. Corrigido: entalhe (`viewport-fit=cover`), links de Termos e Privacidade no app, servidor apontando para o localhost no app instalado (`app/.env.native`), aviso de "Instale o TripFlow" aparecendo dentro do app. Login, cadastro e teclado conferidos.
+- [ ] P1 · 22/12 · Claude · Revisar as telas no celular — teclado cobrindo campo, área do entalhe, textos longos, telas vazias e de erro. Usa as partes úteis das skills do Expo, como combinado em 11/12. Em andamento desde 17/12. Corrigido: entalhe (`viewport-fit=cover`), links de Termos e Privacidade no app, servidor apontando para o localhost no app instalado (`app/.env.native`), aviso de "Instale o TripFlow" aparecendo dentro do app, conteúdo passando por baixo do relógio ao rolar. Login, cadastro e teclado conferidos.
 
 ## Fase 3 — Primeira versão de teste (23 a 28/12)
 

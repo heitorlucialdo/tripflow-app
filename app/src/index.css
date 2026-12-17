@@ -1964,6 +1964,20 @@ body::before {
 
 :focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; border-radius: 8px; }
 
+/* No app instalado a página vai até o topo da tela (viewport-fit=cover): sem esta faixa,
+   o que rola passa por baixo do relógio e da bateria. No navegador a altura é zero. */
+html::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top);
+  z-index: 10001;
+  background: color-mix(in srgb, var(--night) 85%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  pointer-events: none;
+}
+
 /* ── Botões flutuantes do topo ── */
 .menu-btn,
 .theme-toggle {
