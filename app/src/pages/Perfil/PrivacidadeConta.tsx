@@ -4,6 +4,7 @@ import { deleteAccount, exportMyData } from "../../lib/account";
 import { setAiConsent } from "../../lib/ai-consent";
 import { supabase } from "../../lib/supabase";
 import styles from "./Perfil.module.css";
+import { LegalLink } from "../../components/LegalLink";
 
 type ConsentKind = "marketing" | "location" | "ai";
 
@@ -84,8 +85,8 @@ export function PrivacidadeConta({ userId, onDeleted }: { userId: string; onDele
       </label>
       {error && <p className={styles.error} role="alert">Não foi possível atualizar. Tente de novo.</p>}
       <p className={styles.legalLinks}>
-        <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>
-        <a href="/privacidade" target="_blank" rel="noreferrer">Política de privacidade</a>
+        <LegalLink path="/termos">Termos de uso</LegalLink>
+        <LegalLink path="/privacidade">Política de privacidade</LegalLink>
       </p>
 
       <button type="button" className={styles.plainBtn} onClick={download} disabled={exporting}>

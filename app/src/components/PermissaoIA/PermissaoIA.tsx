@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { answerAiConsent, isAskingAiConsent, subscribeAiConsent } from "../../lib/ai-consent";
 import styles from "./PermissaoIA.module.css";
+import { LegalLink } from "../LegalLink";
 
 // Montada uma vez, fora das telas: aparece quando qualquer parte do app pede a IA sem autorização
 export function PermissaoIA() {
@@ -36,7 +37,7 @@ export function PermissaoIA() {
         <p className={styles.text}>
           Não mande documentos pessoais, senhas ou dados de cartão. Sem autorizar, o resto do app funciona normalmente, e você pode mudar de ideia em Meu Perfil, aba Conta.
         </p>
-        <a className={styles.link} href="/privacidade" target="_blank" rel="noreferrer">Ler a política de privacidade</a>
+        <LegalLink className={styles.link} path="/privacidade">Ler a política de privacidade</LegalLink>
         {error && <p className={styles.error} role="alert">Não foi possível salvar. Confira a internet e tente de novo.</p>}
         <div className={styles.actions}>
           <button type="button" className={styles.deny} disabled={saving} onClick={() => answer(false)}>Agora não</button>

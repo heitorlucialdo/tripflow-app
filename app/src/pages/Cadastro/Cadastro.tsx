@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { authErrorMessage } from "../../lib/auth-errors";
 import styles from "./Cadastro.module.css";
+import { LegalLink } from "../../components/LegalLink";
 
 export function Cadastro() {
   const navigate = useNavigate();
@@ -178,8 +179,8 @@ export function Cadastro() {
         </form>
 
         <p className={styles.footer}>
-          Veja os <a href="/termos" target="_blank" rel="noreferrer">termos</a> e a{" "}
-          <a href="/privacidade" target="_blank" rel="noreferrer">privacidade</a>. O aceite é no primeiro acesso.
+          Veja os <LegalLink path="/termos">termos</LegalLink> e a{" "}
+          <LegalLink path="/privacidade">privacidade</LegalLink>. O aceite é no primeiro acesso.
         </p>
 
         <p className={styles.footer}>
