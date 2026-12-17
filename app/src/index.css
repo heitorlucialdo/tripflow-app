@@ -2035,6 +2035,12 @@ html::after {
   pointer-events: none;
 }
 
+/* Com o teclado aberto a barra ficaria solta no meio da tela, entre o conteúdo e o teclado.
+   Campo de texto em foco = teclado aberto no celular; caixas de marcar e arquivos não abrem teclado */
+body:has(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), textarea, [contenteditable="true"]):focus) .bottom-nav {
+  display: none;
+}
+
 .bnav-pill {
   pointer-events: auto;
   width: 100%;
