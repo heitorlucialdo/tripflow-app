@@ -120,7 +120,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 ## Fase 2 — App rodando no simulador e no celular (17 a 22/12)
 
 - [x] P0 · 18/12 · Claude · Instalar o Capacitor e criar os projetos Android e iOS — feito em 16/12: Capacitor 9.2.0 instalado, `app/ios` e `app/android` criados com o identificador provisório `br.com.zordia.tripflow`, iOS compilando para o simulador. Comandos novos em `app/`: `npm run cap:sync`, `npm run ios` e `npm run android`. Chave de assinatura do Android bloqueada no `.gitignore`. Pendente: compilar o Android quando o Android Studio estiver instalado e desligar o service worker do PWA dentro do app instalado (fica para a tarefa do simulador).
-- [ ] P0 · 19/12 · Heitor e Claude · Rodar no simulador do iPhone pelo Xcode e no emulador Android — primeira vez juntos, passo a passo.
+- [ ] P0 · 19/12 · Heitor e Claude · Rodar no simulador do iPhone pelo Xcode e no emulador Android — primeira vez juntos, passo a passo. iPhone feito em 17/12: abre na tela de login no iPhone 18 Pro (iOS 27.2). No iOS 27 a primeira abertura depois de instalar fica branca uns 30 s (falha conhecida do WebKit); as seguintes abrem em uns 4 s. Falta: o Heitor rodar uma vez pelo Xcode (Cmd + R) e o Android, que espera o Android Studio.
 - [ ] P0 · 20/12 · Claude · Corrigir os links de convite e de e-mail — no app instalado eles sairiam com um endereço interno que não abre para ninguém.
 - [ ] P0 · 20/12 · Claude · Liberar o app instalado na API (CORS) — hoje a API só aceita o endereço do site.
 - [ ] P0 · 21/12 · Claude · Refazer o login do Google para o app instalado — o Google bloqueia login dentro da janela embutida.
