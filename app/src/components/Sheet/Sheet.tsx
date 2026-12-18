@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useBackLayer } from "../../hooks/useBackLayer";
 import { Icon } from "../Icon";
 import styles from "./Sheet.module.css";
@@ -39,7 +39,9 @@ export function Sheet({ title, onClose, children }: Props) {
 }
 
 export function Avatar({ name, url }: { name: string; url: string | null }) {
-  if (url) return <img src={url} className={styles.avatar} alt="" />;
+  const [broken, setBroken] = useState(false);
+  // A foto do Google recusa (429) pedidos com o endereço do app Android (https://localhost) como origem
+  if (url && !broken) return <img src={url} className={styles.avatar} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} />;
   const initials = name.split(" ").map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "?";
   return <div className={styles.avatarFallback} aria-hidden="true">{initials}</div>;
 }

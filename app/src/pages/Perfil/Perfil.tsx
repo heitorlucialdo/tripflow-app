@@ -179,7 +179,7 @@ export function Perfil({ onClose }: Props) {
             aria-label="Trocar foto de perfil"
           >
             {avatarUrl
-              ? <img src={avatarUrl} className={styles.avatar} alt="foto" />
+              ? <img src={avatarUrl} className={styles.avatar} alt="foto" referrerPolicy="no-referrer" />
               : <div className={styles.avatarFallback}>{initials}</div>
             }
             <span className={styles.avatarOverlay}>
