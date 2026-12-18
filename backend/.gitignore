@@ -1,3 +1,7 @@
 .vercel
 .env*
 !.env.example
+
+# Teste de carga: senhas e sessões das contas de teste
+loadtest/.pessoas.json
+loadtest/resultados/

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-const SERPAPI_URL = "https://serpapi.com/search.json";
+// SERPAPI_URL só é trocado no teste de carga (backend/loadtest), para não gastar buscas de verdade
+const SERPAPI_URL = process.env.SERPAPI_URL || "https://serpapi.com/search.json";
 
 export const flightsConfigured = Boolean(process.env.SERPAPI_KEY);
 

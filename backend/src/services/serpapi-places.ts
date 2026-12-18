@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { redis } from "../lib/redis.js";
 
-const SERPAPI_URL = "https://serpapi.com/search.json";
+// SERPAPI_URL só é trocado no teste de carga (backend/loadtest), para não gastar buscas de verdade
+const SERPAPI_URL = process.env.SERPAPI_URL || "https://serpapi.com/search.json";
 const CACHE_SECONDS = 24 * 60 * 60;
 const MAX_PLACES = 6;
 const MAX_NEARBY = 20;
