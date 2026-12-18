@@ -62,7 +62,7 @@ Valores pesquisados em 14 e 16/12/2026. Real calculado com dólar a R$ 5,50, só
 | Vercel Pro | US$ 20 por pessoa | O plano grátis não permite uso comercial |
 | Supabase Pro | US$ 25 | Backup diário, não pausa, mais conexões e mais espaço para fotos |
 | SerpApi | US$ 25 (1.000 buscas) | Busca de lugares e passagens. O grátis tem só 250 por mês |
-| Mapas e rotas | A comparar | Os servidores comunitários de hoje podem cortar um app comercial |
+| Mapas e rotas | US$ 30 a 40 no começo | MapTiler Flex, com limite de gasto. Comparado em 17/12, ver a tarefa da Fase 4 |
 | IA (OpenAI) | Por uso, menos de 1 centavo de dólar por roteiro | Estimativa. Colocar teto de US$ 20 por mês no começo |
 | RevenueCat | Grátis até US$ 2.500 por mês em vendas | Liga a compra nas duas lojas |
 | Sentry | Grátis no começo | Avisa quando o app dá erro |
@@ -152,7 +152,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 - [ ] P0 · 30/12 · Heitor · Confirmar se a conta da empresa precisa dos 14 dias de teste — o painel do Google mostra. Se precisar, 12 pessoas entram até 04/01.
 - [ ] P0 · 29/12 · Heitor · Passar a Vercel para o plano Pro — o grátis não permite uso comercial.
 - [ ] P0 · 29/12 · Heitor · Passar o Supabase para o plano Pro — backup diário e mais limites.
-- [ ] P0 · 04/01 · Heitor e Claude · Contratar mapas, rotas e busca de endereços — eu comparo os preços antes.
+- [ ] P0 · 04/01 · Heitor e Claude · Contratar mapas, rotas e busca de endereços — eu comparo os preços antes. Comparação feita em 17/12 (preços nas páginas oficiais): hoje o app usa 5 serviços comunitários sem garantia (desenho do mapa do OpenStreetMap, busca no Photon e no Nominatim, rotas no FOSSGIS e no servidor de demonstração do OSRM); a regra do Nominatim proíbe o autocompletar que o app faz. Opções que fazem as três coisas e permitem uso comercial: **MapTiler Flex** US$ 30/mês (500 mil pedidos, permite guardar as coordenadas no banco, tem limite de gasto; rota conta como 8 pedidos) e **Stadia Standard** US$ 80/mês (7,5 milhões de créditos; o Starter de US$ 20 não deixa guardar coordenadas no banco, e o app guarda). Google e Mapbox saem: cobram para guardar o resultado e não combinam com o mapa atual. Geoapify não diz se pode guardar. Estimativa: até umas 1.500 pessoas ativas por mês o MapTiler sai em US$ 30 a 40; acima disso o Stadia Standard fica mais barato. Recomendação: começar no MapTiler Flex com limite de gasto de US$ 60 e rever com o uso real. Falta: o Heitor decidir e criar a conta; depois eu troco os endereços em `app/src/lib/places.ts` e `app/src/lib/rotas.ts` e junto as rotas do dia num pedido só (economiza 5 vezes).
 - [ ] P1 · 30/12 · Heitor e Claude · Aumentar a busca de lugares e guardar resultados por cidade — evita pagar duas vezes pela mesma busca.
 - [ ] P1 · 30/12 · Claude · Contar o limite de uso por conta — hoje um grupo no mesmo Wi-Fi divide o limite.
 - [ ] P1 · 30/12 · Heitor e Claude · Ligar avisos de erro e teto de gasto — Sentry e teto na OpenAI, Vercel e Supabase.
