@@ -20,7 +20,7 @@ andamento=$(printf '%s\n' "$tasks" | grep '^- \[~\]' | sed -E 's/^- \[~\] (.*) �
 
 echo "HARNESS TRIPFLOW: a regra principal é executar o PLAN.md na ordem (fases; dentro da fase, P0 antes de P1)."
 echo "Não fazer nada fora do plano: pedido novo vai para \"Fora do plano\" e só entra se o Heitor mandar."
-echo "Sessão do $eu. Antes de começar: git pull --rebase. Para pegar uma tarefa, marcar [~] \"Com $eu desde DD/MM\" e dar push antes de programar."
+echo "Sessão do $eu. Antes de começar: git switch develop && git pull --rebase. Programar na fix (ou branch saída da develop), juntar na develop e abrir PR para a main; nunca commitar na main. Para pegar uma tarefa, marcar [~] \"Com $eu desde DD/MM\" na develop e dar push antes de programar."
 echo "Progresso: $done_n de $total tarefas feitas."
 echo
 if [ -n "$andamento" ]; then

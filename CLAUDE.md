@@ -14,9 +14,12 @@ O objetivo agora é publicar o app na App Store e no Google Play em 25/01/2027. 
 
 Desde 17/12 o Heitor e o Kimura trabalham no mesmo plano, cada um com o seu Claude Code. O GitHub é o único canal entre as duas sessões: o que não está no PLAN.md ou num commit, a outra sessão não sabe.
 
-- Começo de sessão: `git pull --rebase` antes de qualquer coisa.
-- Pegar tarefa: trocar `[ ]` por `[~]` e pôr "Com <nome> desde DD/MM." no começo do detalhe; commit só disso e pedir ao usuário o push antes de programar. Nunca pegar tarefa `[~]` de outra pessoa.
-- Terminar: `[~]` vira `[x]` no mesmo commit da mudança; `git pull --rebase` antes do push.
+- Branches (desde 18/12): `main` é o que está no ar e só recebe PR; `develop` junta o trabalho dos dois; `homolog` é para testar mudança de infra antes da `main`; `fix` (ou uma branch curta saída da `develop`) é onde se programa. Nunca commitar direto na `main`.
+- Começo de sessão: `git switch develop && git pull --rebase` antes de qualquer coisa, e criar ou atualizar a branch de trabalho a partir da `develop`.
+- Pegar tarefa: trocar `[ ]` por `[~]` e pôr "Com <nome> desde DD/MM." no começo do detalhe; commit só disso na `develop` e pedir ao usuário o push antes de programar. Nunca pegar tarefa `[~]` de outra pessoa.
+- Terminar: `[~]` vira `[x]` no mesmo commit da mudança. Depois: `git pull --rebase` na `develop`, merge local da branch de trabalho na `develop` e, sem conflito, push da `develop` e PR da `develop` para a `main` (`gh pr create --base main --head develop`). Com conflito, parar e mostrar ao usuário.
+- Mudança de infra (banco, Vercel, variáveis, CORS, dependências, Capacitor): antes da `main`, merge da `develop` na `homolog`, push, testar no endereço de teste da Vercel da `homolog`, e só depois o PR para a `main`.
+- Merge do PR na `main`: só com o OK do usuário.
 - Migração de banco, chave, conta ou dinheiro: só com OK do Heitor, mesmo na sessão do Kimura.
 - Guia de entrada e histórico do que já foi feito: [COMECE-AQUI.md](./COMECE-AQUI.md).
 
