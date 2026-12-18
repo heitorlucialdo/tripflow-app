@@ -30,12 +30,14 @@ export function useProfile() {
     if (!user) { setLoading(false); return; }
 
     Promise.all([
-      supabase.from("profiles").select("id, name, avatar_url, email, nickname, pix_key").eq("id", user.id).single(),
+      supabase.from("profiles").select("id, name, avatar_url, nickname, pix_key").eq("id", user.id).single(),
       supabase.from("profiles_private").select("phone, cpf, birth_date, emergency_email").eq("id", user.id).maybeSingle(),
     ]).then(([pub, priv]) => {
       if (pub.data) {
         setProfile({
           ...pub.data,
+          // O e-mail não sai mais de profiles (os membros do grupo viam); vem do login
+          email:           user.email ?? "",
           phone:           priv.data?.phone ?? null,
           cpf:             priv.data?.cpf ?? null,
           birth_date:      priv.data?.birth_date ?? null,

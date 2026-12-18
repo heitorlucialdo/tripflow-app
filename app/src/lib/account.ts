@@ -52,7 +52,7 @@ export async function deleteAccount(userId: string): Promise<void> {
 
 export async function exportMyData(userId: string): Promise<void> {
   const results = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", userId),
+    supabase.from("profiles").select("id, name, nickname, avatar_url, pix_key, username, created_at, updated_at").eq("id", userId),
     supabase.from("profiles_private").select("*").eq("id", userId),
     supabase.from("consents").select("kind, version, granted, created_at").eq("user_id", userId).order("created_at"),
     supabase.from("trip_members").select("role, joined_at, trips(name, origin, destination, start_date, end_date)").eq("user_id", userId),
@@ -63,9 +63,11 @@ export async function exportMyData(userId: string): Promise<void> {
   ]);
   if (results.some(r => r.error)) throw new Error("export");
   const [perfil, dados_privados, aceites, viagens, gastos, acertos, votos, fotos] = results.map(r => r.data);
+  // O e-mail não é lido de profiles (a coluna fica fora da API); o da conta vem do login
+  const email = (await supabase.auth.getUser()).data.user?.email ?? null;
 
   const blob = new Blob(
-    [JSON.stringify({ gerado_em: new Date().toISOString(), perfil, dados_privados, aceites, viagens, gastos, acertos, votos, fotos }, null, 2)],
+    [JSON.stringify({ gerado_em: new Date().toISOString(), email, perfil, dados_privados, aceites, viagens, gastos, acertos, votos, fotos }, null, 2)],
     { type: "application/json" },
   );
   const url = URL.createObjectURL(blob);

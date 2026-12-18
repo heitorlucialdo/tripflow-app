@@ -167,7 +167,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 - [ ] P1 · 08/01 · Claude · Escrever a lista de dados e o plano de vazamento — o aviso à ANPD tem prazo de 3 dias úteis (em dobro para pequeno porte).
 
 **Segurança e testes**
-- [~] P0 · 08/01 · Claude · Revisar a segurança de ponta a ponta — Com Heitor desde 17/12. tentar ler dados de outro grupo, testar arquivos enviados, procurar chaves expostas.
+- [x] P0 · 08/01 · Claude · Revisar a segurança de ponta a ponta — tentar ler dados de outro grupo, testar arquivos enviados, procurar chaves expostas. Feito em 17/12, testado no banco real em transação desfeita: sem login e logado sem viagem não se vê nada; nenhuma das 4 pessoas reais vê dado de viagem alheia; 12 tentativas de escrever em viagem alheia ou virar admin bloqueadas; todas as rotas da API exigem login e conferem o grupo; nenhuma chave no código, no histórico do git nem no app publicado (só a chave pública do Supabase). Achados: e-mail de todos do grupo visível para quem entra por convite, e bucket de avatares público sem limite de tipo e tamanho; correção na migração 027 e no app. Pendente: aplicar a 027 com o OK do Heitor, depois de o site novo estar no ar; `npm audit fix` no backend (5 avisos, todos na ferramenta do Prisma usada só no build), com o OK do Heitor.
 - [ ] P0 · 08/01 · Claude · Simular 100 pessoas logadas — em ambiente separado, com IA e busca simuladas.
 - [ ] P0 · 05/01 · Heitor e Claude · Instalar pelo TestFlight num iPhone real.
 - [ ] P0 · 08/01 · Heitor e Claude · Testar tudo em Android e iPhone reais — convite, login, voto, gasto, foto, localização, internet ruim, compra, reembolso e exclusão da conta.
