@@ -10,6 +10,16 @@ O objetivo agora é publicar o app na App Store e no Google Play em 25/01/2027. 
 - Tarefa que depende do Heitor (contas, pagamentos, senhas, decisões): avisar o que falta e seguir para a próxima que não depende dele.
 - Toda sessão começa com o resumo do plano gerado por `.claude/hooks/proxima-tarefa.sh`.
 
+## Trabalho em dupla — Heitor e Kimura
+
+Desde 17/12 o Heitor e o Kimura trabalham no mesmo plano, cada um com o seu Claude Code. O GitHub é o único canal entre as duas sessões: o que não está no PLAN.md ou num commit, a outra sessão não sabe.
+
+- Começo de sessão: `git pull --rebase` antes de qualquer coisa.
+- Pegar tarefa: trocar `[ ]` por `[~]` e pôr "Com <nome> desde DD/MM." no começo do detalhe; commit só disso e pedir ao usuário o push antes de programar. Nunca pegar tarefa `[~]` de outra pessoa.
+- Terminar: `[~]` vira `[x]` no mesmo commit da mudança; `git pull --rebase` antes do push.
+- Migração de banco, chave, conta ou dinheiro: só com OK do Heitor, mesmo na sessão do Kimura.
+- Guia de entrada e histórico do que já foi feito: [COMECE-AQUI.md](./COMECE-AQUI.md).
+
 ## Stack
 
 React 19 + Vite PWA (`app/`) | Node.js 20 + Express + Prisma (`backend/`) | Supabase Postgres + Auth + Storage + Realtime

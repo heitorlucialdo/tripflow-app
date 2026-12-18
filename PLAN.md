@@ -8,7 +8,7 @@ Plano refeito em 16/12/2026. O plano antigo está no histórico do git; o que so
 - **P0**: trava o lançamento. Sem ela não publica.
 - **P1**: importante. Fazer antes do lançamento se der tempo.
 - **P2**: pode ficar para depois do lançamento.
-- **Quem**: Heitor, Claude, Heitor e Claude, ou Equipe (decisões de negócio do Heitor com a turma dele). Desde 17/12 o app é feito só pelo Heitor e pelo Claude.
+- **Quem**: Heitor, Claude, Heitor e Claude, ou Equipe (decisões de negócio do Heitor com a turma dele). "Claude" é trabalho de código feito com o Claude Code, por quem pegar a tarefa: o Heitor ou o Kimura (de volta ao projeto desde 17/12).
 
 **Regras do plano** (valem para o Claude e para quem trabalhar no projeto):
 
@@ -16,6 +16,7 @@ Plano refeito em 16/12/2026. O plano antigo está no histórico do git; o que so
 2. Ao terminar, marcar `[x]` e trocar o detalhe por "feito em DD/MM" e o que ficou pendente.
 3. Ideia ou pedido novo que não está aqui vai para "Fora do plano" e só entra se o Heitor mandar.
 4. Tarefa travada esperando o Heitor: avisar e passar para a próxima que não depende dele.
+5. Duas pessoas no mesmo plano: antes de programar, `git pull --rebase`, trocar `[ ]` por `[~]` com "Com Heitor desde DD/MM" ou "Com Kimura desde DD/MM" no começo do detalhe, fazer commit e push só dessa marcação. Tarefa com `[~]` de outra pessoa não se pega. Ao terminar, `[~]` vira `[x]`.
 
 ---
 
