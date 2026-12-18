@@ -167,7 +167,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 - [ ] P1 · 08/01 · Claude · Escrever a lista de dados e o plano de vazamento — o aviso à ANPD tem prazo de 3 dias úteis (em dobro para pequeno porte).
 
 **Segurança e testes**
-- [ ] P0 · 08/01 · Claude · Revisar a segurança de ponta a ponta — tentar ler dados de outro grupo, testar arquivos enviados, procurar chaves expostas.
+- [~] P0 · 08/01 · Claude · Revisar a segurança de ponta a ponta — Com Heitor desde 17/12. tentar ler dados de outro grupo, testar arquivos enviados, procurar chaves expostas.
 - [ ] P0 · 08/01 · Claude · Simular 100 pessoas logadas — em ambiente separado, com IA e busca simuladas.
 - [ ] P0 · 05/01 · Heitor e Claude · Instalar pelo TestFlight num iPhone real.
 - [ ] P0 · 08/01 · Heitor e Claude · Testar tudo em Android e iPhone reais — convite, login, voto, gasto, foto, localização, internet ruim, compra, reembolso e exclusão da conta.
