@@ -54,7 +54,7 @@ export function MenuLateral({ open, onClose, onOpenHome, onOpenPerfil, onOpenGru
         {/* Cabeçalho com info do usuário */}
         <div className={styles.header}>
           {avatar
-            ? <img src={avatar} className={styles.avatar} alt="perfil" />
+            ? <img src={avatar} className={styles.avatar} alt="perfil" referrerPolicy="no-referrer" />
             : <div className={styles.avatarFallback}>{initials}</div>
           }
           <div className={styles.userInfo}>
