@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { redis } from "../lib/redis.js";
+import { cache } from "../lib/cache.js";
 
 // SERPAPI_URL só é trocado no teste de carga (backend/loadtest), para não gastar buscas de verdade
 const SERPAPI_URL = process.env.SERPAPI_URL || "https://serpapi.com/search.json";
-const CACHE_SECONDS = 24 * 60 * 60;
+// Lugares de uma cidade mudam pouco: uma semana poupa a mesma busca para cada grupo que vai para lá
+const CACHE_SECONDS = 7 * 24 * 60 * 60;
 const MAX_PLACES = 6;
 const MAX_NEARBY = 20;
 
@@ -65,7 +66,7 @@ async function search(query: string, max: number, area?: Area): Promise<RealPlac
   // Divide a cota mensal com a busca de voos; o cache evita pagar duas vezes pela mesma pergunta.
   const ll = area ? `@${area.lat.toFixed(3)},${area.lng.toFixed(3)},${area.zoom}z` : null;
   const cacheKey = `places:v2:${max}:${ll ?? "-"}:${query.toLowerCase().replace(/\s+/g, " ").trim()}`;
-  const cached = await redis.get(cacheKey);
+  const cached = await cache.get(cacheKey);
   if (cached) return JSON.parse(cached) as RealPlace[];
 
   const url = new URL(SERPAPI_URL);
@@ -104,6 +105,6 @@ async function search(query: string, max: number, area?: Area): Promise<RealPlac
     website: p.website ?? null,
     phone:   p.phone ?? null,
   }));
-  await redis.set(cacheKey, JSON.stringify(places), CACHE_SECONDS);
+  await cache.set(cacheKey, JSON.stringify(places), CACHE_SECONDS);
   return places;
 }

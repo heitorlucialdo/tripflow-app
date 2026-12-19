@@ -2,7 +2,6 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import { rateLimit } from "express-rate-limit";
 import { flightsRouter } from "./routes/flights.js";
 import { aiRouter } from "./routes/ai.js";
 import { itineraryRouter } from "./routes/itinerary.js";
@@ -12,6 +11,7 @@ import { placesRouter } from "./routes/places.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { requireAuth } from "./middleware/auth.js";
 import { requireAiConsent } from "./middleware/ai-consent.js";
+import { perAccountLimit, perIpLimit } from "./middleware/rate-limit.js";
 import { flightsConfigured } from "./services/serpapi-flights.js";
 import { aiConfigured } from "./lib/ai.js";
 
@@ -34,24 +34,16 @@ app.use(cors({
   origin: allowedOrigins,
   credentials: true,
 }));
+app.use(perIpLimit);
+// Toda rota abaixo destes caminhos exige login: autentica e conta o uso pela conta antes de ler o corpo
+app.use(["/flights", "/places", "/trips", "/ai", "/budget"], requireAuth, perAccountLimit);
+
 // Fotos e documentos chegam em base64; só estas rotas aceitam corpo grande (a Vercel limita a 4,5 MB),
 // e só depois de autenticar, para ninguém mandar 6 MB sem token.
 app.use("/ai/parse-expense", requireAuth, express.json({ limit: "4mb" }));
 app.use("/ai/chat", requireAuth, express.json({ limit: "4mb" }));
 app.use("/ai/itinerary", requireAuth, express.json({ limit: "6mb" }));
 app.use(express.json({ limit: "100kb" }));
-
-// Cada gasto lançado faz todos os celulares do grupo pedirem a conta de novo, e no Wi-Fi do hotel
-// o grupo inteiro sai pelo mesmo IP: com o limite geral, a conta parava de carregar.
-app.use("/budget", rateLimit({ windowMs: 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }), budgetRouter);
-
-const limiter = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 60,
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-app.use(limiter);
 
 // Só booleanos: diz se cada integração tem chave, sem expor valor nenhum.
 app.get("/health", (_req, res) => {
@@ -63,6 +55,7 @@ app.get("/health", (_req, res) => {
 const AI_ROUTES = ["/ai/chat", "/ai/suggest", "/ai/parse-expense", "/ai/itinerary/generate", "/ai/itinerary/edit"];
 app.use(AI_ROUTES, requireAuth, requireAiConsent);
 
+app.use("/budget", budgetRouter);
 app.use("/flights", flightsRouter);
 app.use("/places", placesRouter);
 app.use("/trips", tripsRouter);

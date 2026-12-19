@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth.js";
 import { searchFlights, flightsConfigured, FlightProviderError } from "../services/serpapi-flights.js";
-import { redis } from "../lib/redis.js";
+import { cache } from "../lib/cache.js";
 
 export const flightsRouter = Router();
 
@@ -35,14 +35,14 @@ flightsRouter.get("/search", requireAuth, async (req, res, next) => {
     // Cada busca gasta cota do plano da SerpApi; o cache evita repetir a mesma.
     const cacheKey = `flights:v2:${origin}:${destination}:${date}:${return_date ?? "-"}:${passengers}`;
 
-    const cached = await redis.get(cacheKey);
+    const cached = await cache.get(cacheKey);
     if (cached) {
       res.json({ data: JSON.parse(cached), cached: true });
       return;
     }
 
     const result = await searchFlights({ origin, destination, date, returnDate: return_date, passengers });
-    await redis.set(cacheKey, JSON.stringify(result), 1800);
+    await cache.set(cacheKey, JSON.stringify(result), 1800);
 
     res.json({ data: result, cached: false });
   } catch (err) {
