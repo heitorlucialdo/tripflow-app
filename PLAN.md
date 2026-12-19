@@ -96,7 +96,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 
 ## Fase 0 — Contas e decisões (até 22/12)
 
-- [ ] P0 · 15/12 · Heitor · Pedir o número D-U-N-S da ZordIA — grátis, pela página da Apple. Antes, ver se a empresa já tem. Razão social e endereço iguais aos do CNPJ. A Apple fala em até 5 dias úteis e o Google em até 30.
+- [ ] P0 · 15/12 · Heitor · Pedir o número D-U-N-S da ZordIA — Em 18/12: a ZordIA ainda não tem CNPJ (está sendo aberto); o D-U-N-S só pode ser pedido depois dele. Nome, logo e preços também em espera. grátis, pela página da Apple. Antes, ver se a empresa já tem. Razão social e endereço iguais aos do CNPJ. A Apple fala em até 5 dias úteis e o Google em até 30.
 - [ ] P0 · 18/12 · Equipe · Decidir o nome novo e conferir se está livre — App Store, Google Play, INPI e registro.br. Já existe um "TripFlow - AI Travel Planner" na App Store e tripflow.com.br tem dono. Depois, pedir a marca no INPI pela ZordIA.
 - [ ] P0 · 18/12 · Heitor · Ter site e e-mail da ZordIA em domínio próprio — a Apple recusa rede social ou página quase vazia; o Google não aceita Gmail.
 - [ ] P0 · 18/12 · Equipe · Mandar o logo ou a ideia do ícone — para o ícone e a tela de abertura do app.
