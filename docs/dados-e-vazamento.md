@@ -13,7 +13,7 @@ Responsável (encarregado de dados): Heitor, pelo e-mail zord.ia20@gmail.com at�
 | Supabase Auth (`auth.users`) | E-mail, senha cifrada ou login do Google | Só o servidor | Até excluir a conta |
 | `profiles` | Nome, apelido, usuário, foto, chave Pix | Membros das viagens em comum (o e-mail não) | Até excluir a conta; o nome fica nos gastos de viagens com outros até a viagem ser apagada |
 | `profiles_private` | Telefone, CPF (opcional), e-mail de emergência, data de nascimento | Só a própria pessoa | Até excluir a conta |
-| `locations` + `trip_secrets` | Posição ao vivo (cifrada) e a chave da viagem | Membros, só enquanto ela compartilha | Apagada ao parar de compartilhar ou ao excluir a conta |
+| `locations` + `trip_secrets` | Posição ao vivo (cifrada) e a chave da viagem | Membros, só enquanto ela compartilha | Apagada ao parar, ao excluir a conta ou até 15 min depois de o prazo acabar |
 | `photos` + arquivo `trip-photos` (privado) | Fotos da viagem e legenda | Membros da viagem | Até apagar a foto, a viagem ou a conta |
 | Arquivo `avatars` (público) | Foto de perfil | Qualquer um com o link | Até trocar a foto ou excluir a conta |
 | `trips`, `trip_members`, `invites` | Viagem, origem, destino, datas, hospedagem, quem participa, convites | Membros da viagem | Até apagar a viagem |
@@ -39,7 +39,7 @@ Dados mais sensíveis (se vazarem, é risco alto): **CPF, data de nascimento, te
 
 ## 3. O que conferir de tempos em tempos
 
-- **Localização sem limpeza agendada.** A posição é apagada quando a pessoa para de compartilhar. Se o app fechar antes, a linha fica guardada, embora ninguém mais a veja depois de 10 minutos. A função `delete_stale_locations` existe, mas nada a chama, porque o banco não tem `pg_cron`. Em 18/12 havia 0 linhas guardadas. Decidir com o Heitor: ligar o `pg_cron` ou chamar a limpeza pelo servidor.
+- **Limpeza da localização:** desde 28/12 (migração 029) o banco apaga sozinho, a cada 15 minutos, a posição cujo prazo de compartilhamento acabou. Fica guardada só enquanto o prazo vale (no máximo 24 h), porque o app usa a linha para retomar o compartilhamento ao reabrir.
 - **A chave da localização fica no mesmo banco** (`trip_secrets`). A cifra protege contra quem lê a tabela pelo app, mas não contra uma cópia do banco inteiro. Por isso o vazamento do banco conta como vazamento de localização.
 - **Vercel não aparece na política de privacidade.** A tarefa de 06/01 (atualizar termos) já inclui isso.
 
