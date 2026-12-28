@@ -104,7 +104,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 - [ ] P0 · 22/12 · Equipe · Decidir os planos e preços — ver a seção "Planos do app".
 - [ ] P0 · 22/12 · Heitor · Abrir a conta Apple Developer da empresa — assim que o D-U-N-S chegar. Quem abre precisa poder assinar pela empresa.
 - [ ] P0 · 22/12 · Heitor · Abrir a conta do Google Play da empresa — assim que o D-U-N-S chegar. Pede site, telefone e e-mail da empresa.
-- [ ] P1 · 16/12 · Heitor · Deixar o repositório do GitHub privado — hoje qualquer pessoa vê o código.
+- [ ] P1 · 16/12 · Heitor · Deixar o repositório do GitHub privado — hoje qualquer pessoa vê o código. Em espera: o Heitor tirou da lista em 28/12.
 - [ ] P1 · 17/12 · Heitor · Falar com o contador da ZordIA — se a atividade da empresa cobre venda de app e como declarar o dinheiro da Apple e do Google.
 - [ ] P1 · 18/12 · Equipe · Combinar por escrito a divisão com o Kimura — o app fica em nome da ZordIA.
 - [ ] P1 · 18/12 · Heitor · Juntar 15 a 20 pessoas com Android para testar — são os testadores do plano B. O mínimo é 12.
@@ -168,7 +168,7 @@ Três respostas que a equipe precisa dar: **por viagem ou assinatura**, **qual o
 
 **Segurança e testes**
 - [x] P0 · 08/01 · Claude · Revisar a segurança de ponta a ponta — tentar ler dados de outro grupo, testar arquivos enviados, procurar chaves expostas. Feito em 17/12, testado no banco real em transação desfeita: sem login e logado sem viagem não se vê nada; nenhuma das 4 pessoas reais vê dado de viagem alheia; 12 tentativas de escrever em viagem alheia ou virar admin bloqueadas; todas as rotas da API exigem login e conferem o grupo; nenhuma chave no código, no histórico do git nem no app publicado (só a chave pública do Supabase). Achados: e-mail de todos do grupo visível para quem entra por convite, e bucket de avatares público sem limite de tipo e tamanho; correção na migração 027 e no app. Migração 027 aplicada em 17/12 com o OK do Heitor, depois de conferir o site novo no ar; Home, Grupo e Perfil conferidos no simulador com a conta real. Pendente: `npm audit fix` no backend (5 avisos, todos na ferramenta do Prisma usada só no build), com o OK do Heitor.
-- [~] P0 · 08/01 · Claude · Simular 100 pessoas logadas — Com Heitor desde 17/12. Em ambiente separado, com IA e busca simuladas. Scripts prontos em 17/12 em `backend/loadtest` (copiar a estrutura do banco sem dados, criar 100 pessoas em 20 viagens, rodar e medir; recusam rodar contra o banco real). Falta: o Heitor criar um projeto de teste no Supabase e preencher `backend/.env.loadtest`; depois rodar o ensaio, o teste de 100 e corrigir o que der errado.
+- [~] P0 · 08/01 · Claude · Simular 100 pessoas logadas — Com Heitor desde 17/12. Em ambiente separado, com IA e busca simuladas. Scripts prontos em 17/12 em `backend/loadtest` (copiar a estrutura do banco sem dados, criar 100 pessoas em 20 viagens, rodar e medir; recusam rodar contra o banco real). Falta: o Heitor criar um projeto de teste no Supabase e preencher `backend/.env.loadtest`; depois rodar o ensaio, o teste de 100 e corrigir o que der errado. Em espera: o Heitor tirou da lista em 28/12.
 - [ ] P0 · 05/01 · Heitor e Claude · Instalar pelo TestFlight num iPhone real.
 - [ ] P0 · 08/01 · Heitor e Claude · Testar tudo em Android e iPhone reais — convite, login, voto, gasto, foto, localização, internet ruim, compra, reembolso e exclusão da conta.
 - [ ] P1 · 29/12 · Heitor · Ligar a verificação em duas etapas em todas as contas — GitHub, Vercel, Supabase, OpenAI, Google, Apple e domínio.
