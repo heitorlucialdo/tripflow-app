@@ -1,10 +1,15 @@
 import { useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { Icon } from "../Icon";
 import { parseExpense, type ExpenseDraft } from "../../lib/api";
 import { imageToDataUrl } from "../../lib/media";
 import { useVoiceInput } from "../../hooks/useVoiceInput";
 import { VoicePanel } from "../Voz/VoicePanel";
 import styles from "./LancamentoRapido.module.css";
+
+// No iPhone o mesmo botão oferece câmera e galeria. No Android o app instalado só abre uma das
+// duas: com capture vai direto para a câmera (e pede a permissão nessa hora), sem capture vai para a galeria.
+const SPLIT_CAMERA = Capacitor.getPlatform() === "android";
 
 interface Props {
   tripId: string;
@@ -16,6 +21,7 @@ export function LancamentoRapido({ tripId, onDraft }: Props) {
   const [busy, setBusy]           = useState(false);
   const [error, setError]         = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
 
   async function send(input: { text?: string; image?: string }) {
     setBusy(true); setError(null);
@@ -68,10 +74,17 @@ export function LancamentoRapido({ tripId, onDraft }: Props) {
           </button>
         )}
         <button type="button" className={styles.iconBtn} onClick={() => fileRef.current?.click()}
-          disabled={busy} aria-label="Enviar foto da nota">
+          disabled={busy} aria-label={SPLIT_CAMERA ? "Fotografar a nota" : "Enviar foto da nota"}>
           <Icon name="camera" size={20} />
         </button>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+        {SPLIT_CAMERA && (
+          <button type="button" className={styles.iconBtn} onClick={() => galleryRef.current?.click()}
+            disabled={busy} aria-label="Escolher foto da nota na galeria">
+            <Icon name="film" size={20} />
+          </button>
+        )}
+        <input ref={fileRef} type="file" accept="image/*" capture={SPLIT_CAMERA ? "environment" : undefined} hidden onChange={onFile} />
+        {SPLIT_CAMERA && <input ref={galleryRef} type="file" accept="image/*" hidden onChange={onFile} />}
       </form>
       {voice.listening && <VoicePanel voice={voice} showTranscript />}
       <p className={styles.hint}>

@@ -30,6 +30,21 @@ function webFailure(err: GeolocationPositionError): GeoFailure {
   return err.code === err.PERMISSION_DENIED ? "denied" : "failed";
 }
 
+// Só consulta, sem abrir o pedido do sistema: assim nada pergunta antes de a pessoa tocar em algo.
+export async function locationAlreadyAllowed(): Promise<boolean> {
+  try {
+    if (Capacitor.isNativePlatform()) {
+      const state = await Geolocation.checkPermissions();
+      return state.location === "granted" || state.coarseLocation === "granted";
+    }
+    if (!navigator.permissions) return false;
+    const state = await navigator.permissions.query({ name: "geolocation" });
+    return state.state === "granted";
+  } catch {
+    return false;
+  }
+}
+
 export async function getPosition(options: GeoOptions): Promise<LatLng> {
   if (Capacitor.isNativePlatform()) {
     try {

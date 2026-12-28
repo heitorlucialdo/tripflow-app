@@ -10,7 +10,7 @@ import { useSharedLocation } from "../hooks/useSharedLocation";
 import { useDayRoute } from "../hooks/useDayRoute";
 import { formatKm, formatMin } from "../lib/rotas";
 import { locationBlockedMessage } from "../lib/location-help";
-import { getPosition, GeoError } from "../lib/geo";
+import { getPosition, GeoError, locationAlreadyAllowed } from "../lib/geo";
 import styles from "./Mapa.module.css";
 
 interface Person {
@@ -152,7 +152,7 @@ function MapaView({ trip, pins, dayColors, people = [], myPosition = null, child
   const selfLayerRef = useRef<L.LayerGroup | null>(null);
   const myPositionRef = useRef(myPosition);
   const centerRef = useRef<() => void>(() => {});
-  // O mapa abre onde a pessoa está; o destino fica a um toque
+  // O mapa abre onde a pessoa está, se ela já deu a permissão; o destino fica a um toque
   const [view, setView] = useState<"me" | "trip">("me");
   const viewRef = useRef(view);
   useEffect(() => { viewRef.current = view; }, [view]);
@@ -247,7 +247,13 @@ function MapaView({ trip, pins, dayColors, people = [], myPosition = null, child
     peopleLayerRef.current = L.layerGroup().addTo(map);
     selfLayerRef.current = L.layerGroup().addTo(map);
 
-    centerRef.current();
+    // Abre na pessoa só se ela já deixou; senão abre no destino e o pedido fica para o toque em "Onde estou"
+    void locationAlreadyAllowed().then(allowed => {
+      if (instanceRef.current !== map) return;
+      if (allowed) { centerRef.current(); return; }
+      viewRef.current = "trip";
+      setView("trip");
+    });
 
     return () => {
       map.remove();
